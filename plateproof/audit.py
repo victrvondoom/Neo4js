@@ -52,19 +52,33 @@ def minimum_reviews(needs, limit=16):
     candidates = sorted({key for options in pending for opt in options for key in opt})
     if len(candidates) > limit:
         return {"exact": False, "size": None, "choices": [], "count": None, "limit": limit}
-    # Bit masks keep the bounded search cheap even when questions reuse many artifacts.
     bit = {key: 1 << i for i, key in enumerate(candidates)}
-    checks = {tuple(sorted({sum(bit[k] for k in bundle) for bundle in options})) for options in pending}
-    for size in range(len(candidates) + 1):
+    # Ignore supersets within a need. Shared bundles across questions are checked once.
+    checks = set()
+    for options in pending:
+        bundles = {sum(bit[k] for k in bundle) for bundle in options}
+        checks.add(tuple(sorted(mask for mask in bundles
+                                if not any(other != mask and mask & other == other for other in bundles))))
+    # A unit occurring in every accepted route is mandatory, so remove it from
+    # the combinatorial search while preserving all equally small solutions.
+    mandatory = 0
+    for group in checks:
+        common = group[0]
+        for option in group[1:]:
+            common &= option
+        mandatory |= common
+    optional = [key for key in candidates if not bit[key] & mandatory]
+    for size in range(len(optional) + 1):
         winners, count = [], 0
-        for chosen in combinations(candidates, size):
-            mask = sum(bit[k] for k in chosen)
+        for chosen in combinations(optional, size):
+            mask = mandatory | sum(bit[k] for k in chosen)
             if all(any(mask & option == option for option in group) for group in checks):
                 count += 1
                 if len(winners) < 5:
-                    winners.append(list(chosen))
+                    winners.append([key for key in candidates if mask & bit[key]])
         if count:
-            return {"exact": True, "size": size, "choices": winners, "count": count, "limit": limit}
+            return {"exact": True, "size": size + mandatory.bit_count(),
+                    "choices": winners, "count": count, "limit": limit}
     raise ValueError("No review plan for the declared access options")
 
 

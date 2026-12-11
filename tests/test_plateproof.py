@@ -106,6 +106,14 @@ class Editions(unittest.TestCase):
 
 
 class Planner(unittest.TestCase):
+    def test_mandatory_unit_and_dominated_bundle(self):
+        needs = [{"state": "blocked", "missing": [["shared", "a"], ["shared", "a", "extra"],
+                                                   ["shared", "b"]]},
+                 {"state": "blocked", "missing": [["shared"]]}]
+        result = minimum_reviews(needs)
+        self.assertEqual(result["choices"], [["a", "shared"], ["b", "shared"]])
+        self.assertEqual(result["count"], 2)
+
     def test_independent_oracle(self):
         rng = random.Random(4792)
         for _ in range(250):

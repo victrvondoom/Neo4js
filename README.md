@@ -77,6 +77,8 @@ Run `python -m plateproof impact data/baseline.rl data/revised.rl` to see each q
 
 Run `python tests/benchmark.py` to reproduce median, 95th percentile, and maximum latency over 100 sequential operations. The benchmark opens the committed graph each time and includes query, evaluation and planning time. Results depend on machine load and Relate version. [Benchmark measurements](docs/benchmark.json) record the environment and exact results from one run.
 
+The planner removes redundant access bundles and fixes review units required by every route before searching for other choices. The exact result and all equally small plans remain unchanged. The new regression case checks both conditions, and the independent random oracle still checks 250 generated problems. This is a search improvement, with no measured speedup claimed for the small sample edition.
+
 ## Project details
 
 Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/). The [submission text](docs/submission.md) lists the tools used and the scope of the demonstration. The project code and original educational fixtures use the [MIT license](LICENSE).
