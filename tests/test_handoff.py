@@ -1,6 +1,8 @@
 """Exercise the portable review handoff through its CLI and HTTP download."""
 import json
+import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -29,36 +31,105 @@ class Document(HTMLParser):
         self.tags = []
         self.attributes = []
         self.words = []
+        self.tables = {}
+        self.cell_text = None
         self.feed(content.decode("utf-8"))
         self.close()
 
     def handle_starttag(self, tag, attrs):
         self.tags.append(tag)
         self.attributes.extend(attrs)
+        if tag == "table":
+            self.rows = []
+            self.tables[dict(attrs).get("aria-label")] = self.rows
+        elif tag == "tr":
+            self.rows.append([])
+        elif tag in ("th", "td"):
+            self.cell_text = []
+
+    def handle_endtag(self, tag):
+        if tag in ("th", "td"):
+            self.rows[-1].append(" ".join(" ".join(self.cell_text).split()))
+            self.cell_text = None
 
     def handle_data(self, data):
         self.words.append(data)
+        if self.cell_text is not None:
+            self.cell_text.append(data)
 
 
 class Handoff(unittest.TestCase):
-    def cli(self, *args, expected=0):
+    def cli(self, *args, expected=0, umask=-1):
         result = subprocess.run([sys.executable, "-m", "plateproof", "handoff", *args],
-                                cwd=ROOT, capture_output=True, timeout=15)
+                                cwd=ROOT, capture_output=True, timeout=15, umask=umask)
         self.assertEqual(result.returncode, expected, result.stderr.decode("utf-8", "replace"))
-        return result.stdout
+        return result
 
     def test_committed_demo_matches_the_saved_editions(self):
         self.cli(REVISED, "--baseline", BASELINE, "--check", ROOT / "demo/review-handoff.html")
 
+    @unittest.skipUnless(os.name == "posix", "POSIX permission bits")
+    def test_new_export_respects_umask_and_replacement_preserves_permissions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for mask, mode in ((0o022, 0o644), (0o027, 0o640), (0o077, 0o600)):
+                with self.subTest(umask=mask):
+                    file = Path(folder) / f"review-{mask:o}.html"
+                    self.cli(REVISED, "--out", file, umask=mask)
+                    self.assertEqual(stat.S_IMODE(file.stat().st_mode), mode)
+
+            file = Path(folder) / "existing.html"
+            for mode, mask in ((0o660, 0o077), (0o600, 0o022)):
+                with self.subTest(existing_mode=mode):
+                    file.write_bytes(b"previous report")
+                    file.chmod(mode)
+                    self.cli(REVISED, "--out", file, umask=mask)
+                    self.assertEqual(stat.S_IMODE(file.stat().st_mode), mode)
+                    self.cli(REVISED, "--check", file)
+
+    def test_missing_output_directory_names_the_requested_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "missing" / "review.html"
+            result = self.cli(REVISED, "--out", file, expected=2)
+            self.assertIn(str(file), result.stderr.decode())
+            self.assertFalse(file.parent.exists())
+
+    def test_saved_edition_decisions_and_route_changes(self):
+        doc = Document(self.cli(REVISED, "--baseline", BASELINE).stdout)
+        shown = " ".join(" ".join(doc.words).split())
+        self.assertIn("2 of 6 question/profile pairs ready. 4 awaiting review.", shown)
+        self.assertIn("Correct and review 2 distinct artifacts to restore", shown)
+        self.assertIn("Reviewed access moved from 6 of 6 to 2 of 6 question/profile pairs.", shown)
+        self.assertIn("Base length (cm): 8 → 12", shown)
+
+        changes = "Changes in reviewed routes by question and access profile"
+        readiness = "Readiness by question and access profile"
+        self.assertCountEqual(doc.tables, (changes, readiness))
+        rows = doc.tables[changes]
+        self.assertEqual(rows[0], ["Question / profile", "Access", "Lost route", "Gained route", "Still reviewed"])
+        self.assertIn(["Q1 Screen reader", "Ready → Blocked", "Area question description Shared spoken diagram",
+                       "None", "None"], rows[1:])
+        self.assertIn(["Q1 Tactile diagram", "Ready → Blocked", "Tactile symbol key + Tactile diagram master",
+                       "None", "None"], rows[1:])
+        decisions = [(row[0], row[1]) for row in doc.tables[readiness][1:]]
+        self.assertCountEqual(decisions, [
+            ("Q1 · Find the triangle’s area Screen reader", "Blocked"),
+            ("Q1 · Find the triangle’s area Tactile diagram", "Blocked"),
+            ("Q2 · Compare the two legs Screen reader", "Blocked"),
+            ("Q2 · Compare the two legs Tactile diagram", "Blocked"),
+            ("Q3 · Add two numbers Screen reader", "Ready"),
+            ("Q3 · Add two numbers Tactile diagram", "Ready"),
+        ])
+        self.assertEqual(list(Document(self.cli(REVISED).stdout).tables), [readiness])
+
     def test_delivery_and_verification_use_the_same_saved_evidence(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "review.html"
-            expected = self.cli("--baseline", BASELINE)
+            expected = self.cli("--baseline", BASELINE).stdout
             self.cli(REVISED, "--baseline", BASELINE, "--out", file)
             self.assertEqual(file.read_bytes(), expected)
             self.cli(REVISED, "--baseline", BASELINE, "--check", file)
 
-            self.assertNotEqual(self.cli(REVISED), expected)
+            self.assertNotEqual(self.cli(REVISED).stdout, expected)
             self.cli(REVISED, "--check", file, expected=1)
             changed = expected + b"\n"
             file.write_bytes(changed)
@@ -67,13 +138,8 @@ class Handoff(unittest.TestCase):
 
             doc = Document(expected)
             shown = " ".join(doc.words)
-            for value in ("Base length (cm)", "Tactile diagram master", "Shared spoken diagram",
-                          "Q1", "Q2", "Q3", "Screen reader"):
-                self.assertIn(value, shown)
             receipt = json.loads((ROOT / "data/example-receipts/plate.json").read_text(encoding="utf-8"))
             self.assertIn(receipt["fingerprint"], shown)
-            self.assertRegex(shown, r"\b8\b")
-            self.assertRegex(shown, r"\b12\b")
             self.assertFalse(set(doc.tags) & {"script", "form", "iframe", "object", "embed", "link"})
             self.assertFalse(any(name in {"src", "srcset", "action"} for name, _ in doc.attributes))
             targets = {f"#{value}" for name, value in doc.attributes if name == "id"}
@@ -94,7 +160,7 @@ class Handoff(unittest.TestCase):
             build(edition, ROOT / "data/example-receipts", store)
             original = store.read_bytes()
 
-            doc = Document(self.cli(store))
+            doc = Document(self.cli(store).stdout)
             self.assertIn(unusual_title, " ".join(doc.words))
             self.assertNotIn("proof-marker", doc.tags)
             self.cli(store, "--out", store, expected=2)
@@ -119,8 +185,8 @@ class Handoff(unittest.TestCase):
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
             build(edition, ROOT / "data/example-receipts", after)
 
-            self.assertNotIn(old_label, " ".join(Document(self.cli(after)).words))
-            compared = Document(self.cli(after, "--baseline", before))
+            self.assertNotIn(old_label, " ".join(Document(self.cli(after).stdout).words))
+            compared = Document(self.cli(after, "--baseline", before).stdout)
             self.assertIn(old_label, " ".join(compared.words))
 
     def test_desk_download_matches_cli_and_excludes_previews(self):
@@ -137,7 +203,7 @@ class Handoff(unittest.TestCase):
                             self.assertEqual(response.headers.get_content_type(), "text/html")
                             self.assertEqual(response.headers.get_content_charset(), "utf-8")
                             self.assertEqual(response.headers.get_content_disposition(), "attachment")
-                            self.assertEqual(response.read(), self.cli(*cli_args))
+                            self.assertEqual(response.read(), self.cli(*cli_args).stdout)
 
                 for preview in ("assume=plate", "source=spoken", "assume=", "source="):
                     with self.subTest(preview=preview):

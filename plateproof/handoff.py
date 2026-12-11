@@ -1,7 +1,7 @@
 """Render a saved edition's editorial decisions as one offline HTML document."""
 from html import escape
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import TemporaryDirectory
 
 from .audit import audit, compare_reports
 from .model import canonical, digest
@@ -47,13 +47,14 @@ def bundle_list(options, units):
     return '<br>'.join(' + '.join(esc(units[key]["name"]) for key in option) for option in options) or 'None'
 
 
-def table(columns, rows):
+def table(name, columns, rows):
     heads = ''.join(f'<th scope="col">{label}</th>' for label in columns)
     body = []
     for first, *cells in rows:
         values = ''.join(f'<td data-label="{label}">{value}</td>' for label, value in zip(columns[1:], cells))
         body.append(f'<tr><th scope="row">{first}</th>{values}</tr>')
-    return f'<div class="flow"><table><thead><tr>{heads}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
+    return (f'<div class="flow"><table aria-label="{esc(name)}"><thead><tr>{heads}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>')
 
 
 def review_plan(report):
@@ -88,8 +89,11 @@ def comparison(before, after):
         status = f'{esc(pair["before"].capitalize())} → {esc(pair["after"].capitalize())}'
         rows.append((name, status, bundle_list(pair["lost"], before["units"]),
                      bundle_list(pair["gained"], after["units"]), bundle_list(pair["retained"], after["units"])))
-    decisions = table(("Question / profile", "Access", "Lost route", "Gained route", "Still reviewed"), rows) if rows else (
-        '<p>Both editions have the same declared pairs and reviewed routes.</p>')
+    if rows:
+        decisions = table("Changes in reviewed routes by question and access profile",
+                          ("Question / profile", "Access", "Lost route", "Gained route", "Still reviewed"), rows)
+    else:
+        decisions = '<p>Both editions have the same declared pairs and reviewed routes.</p>'
     return '<section id="comparison"><h2>Changes since the earlier edition</h2>' + guide + decisions + '</section>'
 
 
@@ -105,7 +109,8 @@ def question_decisions(report):
                 routes.append(' + '.join(unit_link(report, k) for k in missing))
         rows.append((question, f'<span class="state {state}">{esc(state.capitalize())}</span>',
                      bundle_list(ready, report["units"]), '<br>'.join(routes) or 'None'))
-    return table(("Question / profile", "Decision", "Reviewed options", "Missing reviews per other option"), rows)
+    return table("Readiness by question and access profile",
+                 ("Question / profile", "Decision", "Reviewed options", "Missing reviews per other option"), rows)
 
 
 def evidence_value(value):
@@ -174,11 +179,16 @@ def write_handoff(path, content):
     target = Path(path)
     if target.suffix.lower() != ".html":
         raise ValueError("Use an .html output file for the handoff")
-    stream = NamedTemporaryFile(dir=target.parent, delete=False)
-    stage = Path(stream.name)
-    try:
-        with stream:
-            stream.write(content)
+    if not target.parent.is_dir():
+        raise ValueError(f"Cannot write {target}: {target.parent} is missing or is not a directory")
+    # A private staging directory lets the file inherit normal creation permissions.
+    with TemporaryDirectory(dir=target.parent) as folder:
+        stage = Path(folder) / "handoff.html"
+        stage.write_bytes(content)
+        try:
+            mode = target.stat().st_mode
+        except FileNotFoundError:
+            pass
+        else:
+            stage.chmod(mode & 0o777)
         stage.replace(target)
-    finally:
-        stage.unlink(missing_ok=True)
