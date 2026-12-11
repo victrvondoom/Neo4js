@@ -88,7 +88,7 @@ relate -d data/revised.rl "MATCH (q:Question)-[:REQUIRES]->(n:Need)-[:ACCEPTS]->
 | [examples/history](examples/history) | Original measurement file used to reconstruct the earlier edition. |
 | [data/example-receipts](data/example-receipts) | Synthetic review records for the teaching example. |
 | [Author guide](docs/authoring.md) | Adapt the manifest, build a graph and record an actual editorial review. |
-| [Research and competitor tables](docs/research/README.md) | Event evidence, implementation comparisons and discovery limits. |
+| [Research and competitor tables](docs/research/README.md) | 519 gallery entries, 599 source URLs, a ranked technical comparison and the evidence behind each attribution. |
 | [Product strategy](docs/strategy.md) | Prior art, rubric, technical choices and validation gaps. |
 
 ## Reproduce and compare

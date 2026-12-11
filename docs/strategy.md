@@ -1,6 +1,6 @@
 # Product decision and evidence
 
-Research snapshot, 10 December 2026. The linked sources are primary project pages, standards, research or first-party reports unless identified otherwise. Scores, commercial assumptions and proposed trials below are editorial judgments.
+Initial product decision, 10 December 2026. Competitor update, 11 December 2026. The linked sources are primary project pages, standards, research or first-party reports unless identified otherwise. Scores, commercial assumptions and proposed trials below are editorial judgments.
 
 ## 1. Executive verdict
 
@@ -50,6 +50,8 @@ Mengzhu Chen, Isabella Pedraza Pineros, Arvind Satyanarayan and Jonathan Zong at
 W3C PROV-O defines derivation relations and informs the direction of the graph edges. EPUB Accessibility 1.1 and BANA's tactile graphics guidelines define broader editorial concerns. PlateProof does not certify conformance. The public patent application US20140053055A1 describes annotated visualizations for accessible interaction. Its abstract concerns representation and interaction. This review did not establish patent scope, validity or freedom to operate. [PROV-O](https://www.w3.org/TR/2013/REC-prov-o-20130430/) · [EPUB Accessibility](https://www.w3.org/TR/epub-a11y/) · [BANA](https://www.brailleauthority.org/guidelines-and-standards-tactile-graphics) · [Patent publication](https://patents.google.com/patent/US20140053055A1/en)
 
 ## 11–13. Open source, earlier competitions and this field
+
+The 11 December scan surfaced a closer technical comparison. Knock-On scores spreadsheet impact predictions against actual recalculation. PlateProof now checks editorial predictions against rebuilt Relate stores for every single and paired edit in the supplied workbook. A paired edit can remove Q1’s last reviewed description while Q2 keeps an alternative. This gives editors a concrete reason to inspect relationships before approving a batch of revisions. The tested claim covers one synthetic workbook. [Competitor evidence and measured scope](research/README.md) · [Reproduce the editorial example](../README.md#before-changing-a-source-file)
 
 The primary comparison set is the [dated competitor database](research/README.md). UNLOCK and StepFree Relay both address lift-dependent transit journeys. Witness shows a small evidentiary subgraph. VisitFallback includes a test that removes a capability edge and changes a decision. Those examples raised the bar for an actual, inspectable before-and-after result. The detailed ranking cites implementation files and distinguishes a reachable demo from a tested feature. Neo4j's published Global GraphHack winners are historical examples from a different competition. This event has no announced winners at this research date. [Earlier winners](https://neo4j.com/blog/news/announcing-global-graphhack-winners/) · [Current gallery](https://relate.devpost.com/project-gallery)
 
