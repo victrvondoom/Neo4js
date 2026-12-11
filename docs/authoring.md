@@ -37,3 +37,17 @@ The command adds a uniquely named receipt. The newest recorded review time for e
 `needs` lists the options for every question/profile pair, with missing units for each option. `units` lists the current state, selected receipt, evidence paths, prior/current input hashes and changed CSV values. `plan.choices` lists up to five equally small plans and `plan.count` gives the total. The planner exhaustively checks subsets in increasing cardinality up to 16 distinct pending units. Above that bound it returns all individual decisions and marks the exact plan unavailable.
 
 On a graph with V ancestor assets and E dependency edges, closure construction visits O(V+E) per evaluated review unit, plus serialization and hashing. For P distinct pending units, exact planning tries at most 2^P subsets, each checked against the declared routes. Equal-cost reviews and fixed input versions are assumptions. Missing evidence is visible as unreviewed. A review of one alternative can restore the question while leaving other alternatives stale.
+
+
+## Hand a release decision to a colleague
+
+Export the edition after rebuilding it with the receipts you intend to use. The standalone HTML file includes reviewer-supplied names, artifact paths, selected cell values, and review fingerprints. Choose a recipient who should see that information.
+
+```sh
+python -m plateproof handoff work/current.rl --baseline data/baseline.rl --out review-handoff.html
+python -m plateproof handoff work/current.rl --baseline data/baseline.rl --check review-handoff.html
+```
+
+Omit `--baseline` for a single-edition report. The desk includes its configured baseline when downloading the revised edition. On a preview page the download always reads saved receipts. Send the HTML for reading and the corresponding trusted snapshots for independent regeneration. Use the same PlateProof revision. The check returns exit code 0 for identical report bytes, 1 for a difference and 2 for a file or argument error. It compares the complete rendering, including its template. The audit identifiers fingerprint the data returned by each audit. Authenticating a reviewer still depends on the publisher’s receipt controls.
+
+The JSON from `impact BEFORE AFTER` retains the state transitions in `changes`. Its `route_changes` also covers a question/profile that stays ready while a reviewed alternative disappears. `lost`, `gained` and `retained` each contain complete options, expressed as lists of asset IDs. An option requiring both a key and a tactile plate counts as one route. A profile added or removed appears even if it had no current route.

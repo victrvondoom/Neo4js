@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from .audit import audit
+from .handoff import handoff
 
 STYLE = """
 :root{color-scheme:light;--ink:#172f2a;--paper:#f5f4ec;--line:#c4c9bb;--green:#175c49;--rust:#8b3520}
@@ -135,7 +136,8 @@ def page(report, current, compare):
 <div class="metric"><b>{minimum}</b><span>Minimum distinct reviews</span></div></div>
 <div class="layout"><section><h2>Question readiness</h2><table aria-label="Readiness by question and access profile">
 <thead><tr><th>Question</th><th>Access profile</th><th>Decision</th></tr></thead><tbody>{''.join(rows)}</tbody></table></section>
-<aside class="plan"><h2>Review plan</h2>{advice}</aside></div>
+<aside class="plan"><h2>Review plan</h2>{advice}
+<p><a href="/handoff.html?edition={current}" download>Download saved edition handoff</a></p></aside></div>
 {change_panel(report, current)}
 <section><h2>Review evidence</h2><p class="sub">Open an artifact to trace its receipt and upstream changes.</p>{''.join(traces)}</section>
 <section><h2>Preview a review</h2>{preview or '<p>There are no outstanding reviews.</p>'}</section></main></body></html>"""
@@ -154,27 +156,36 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host") not in {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}:
             self.send_error(403)
             return
-        if url.path not in ("/", "/audit.json"):
+        if url.path not in ("/", "/audit.json", "/handoff.html"):
             self.send_error(404)
             return
         try:
             import json
-            params = parse_qs(url.query, max_num_fields=128)
+            params = parse_qs(url.query, max_num_fields=128, keep_blank_values=url.path == "/handoff.html")
             edition = params.get("edition", ["revised"])[0]
             if edition not in ("revised", "baseline") or (edition == "baseline" and not self.baseline):
                 raise ValueError("Unknown edition")
             source = params.get("source", [None])
             if len(source) != 1:
                 raise ValueError("Choose one source asset")
-            report = audit(self.baseline if edition == "baseline" else self.store, params.get("assume", []),
-                           source=source[0], include_sources=url.path == "/")
+            store = self.baseline if edition == "baseline" else self.store
             is_json = url.path == "/audit.json"
-            body = (json.dumps(report, ensure_ascii=False) if is_json else page(report, edition, self.baseline)).encode()
+            download = url.path == "/handoff.html"
+            if download:
+                if "assume" in params or "source" in params:
+                    raise ValueError("Export the saved edition without preview parameters")
+                document = handoff(store, self.baseline if edition == "revised" else None)
+            else:
+                report = audit(store, params.get("assume", []), source=source[0], include_sources=not is_json)
+                document = json.dumps(report, ensure_ascii=False) if is_json else page(report, edition, self.baseline)
+            body = document.encode("utf-8")
         except ValueError as exc:
             self.send_error(400, str(exc))
             return
         self.send_response(200)
         self.send_header("Content-Type", ("application/json" if is_json else "text/html") + "; charset=utf-8")
+        if download:
+            self.send_header("Content-Disposition", f'attachment; filename="plateproof-{edition}-handoff.html"')
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")

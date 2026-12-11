@@ -12,6 +12,7 @@ from pathlib import Path
 import relate
 
 from .audit import audit, impact
+from .handoff import handoff, write_handoff
 from .model import load_edition, make_receipt
 from .store import build
 
@@ -75,6 +76,12 @@ def main(argv=None):
     i = subs.add_parser("impact", help="Compare readiness across two saved editions")
     i.add_argument("before", type=Path)
     i.add_argument("after", type=Path)
+    h = subs.add_parser("handoff", help="Export or verify an offline editorial handoff")
+    h.add_argument("store", type=Path, nargs="?", default=DEFAULT)
+    h.add_argument("--baseline", type=Path, help="Include reviewed route changes since this earlier snapshot")
+    dest = h.add_mutually_exclusive_group()
+    dest.add_argument("--out", type=Path, help="Write an HTML file (default: stdout)")
+    dest.add_argument("--check", type=Path, help="Compare an existing handoff with the selected saved editions")
     rehearsal = subs.add_parser("rehearse", help="Predict access after one asset changes")
     rehearsal.add_argument("store", type=Path)
     rehearsal.add_argument("source", help="Asset ID from the edition manifest")
@@ -101,6 +108,20 @@ def main(argv=None):
             print(output_json(report) if args.json else render(report))
         elif args.command == "impact":
             print(output_json(impact(args.before, args.after)))
+        elif args.command == "handoff":
+            document = handoff(args.store, args.baseline).encode("utf-8")
+            if args.check is not None:
+                if args.check.read_bytes() != document:
+                    parser.exit(1, "Handoff differs from the report generated from these snapshots.\n")
+                print("Handoff matches the report generated from these snapshots.")
+            elif args.out is not None:
+                inputs = {path.resolve() for path in (args.store, args.baseline) if path is not None}
+                if args.out.resolve() in inputs:
+                    raise ValueError("Choose an output file separate from the edition snapshots")
+                write_handoff(args.out, document)
+                print(args.out)
+            else:
+                sys.stdout.buffer.write(document)
         elif args.command == "rehearse":
             print(output_json(audit(args.store, source=args.source)["rehearsal"]))
         elif args.command == "build":
