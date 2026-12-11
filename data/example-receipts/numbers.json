@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "asset": "numbers",
+  "reviewer": "Demonstration fixture",
+  "at": "2026-12-01T10:00:00+00:00",
+  "closure": {
+    "numbers": {
+      "file": "assets/numbers.txt",
+      "hash": "890a36b0907f14cb1e7215ef6517dbfdc610570c58859c99de71596cda64c12e",
+      "needs": []
+    }
+  },
+  "fingerprint": "19fa266aface058a4030669bba561031fee79b75a5731930b49fc647f05246cd"
+}

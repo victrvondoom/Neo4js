@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "asset": "dots",
+  "reviewer": "Demonstration fixture",
+  "at": "2026-12-01T10:00:00+00:00",
+  "closure": {
+    "numbers": {
+      "file": "assets/numbers.txt",
+      "hash": "890a36b0907f14cb1e7215ef6517dbfdc610570c58859c99de71596cda64c12e",
+      "needs": []
+    },
+    "dots": {
+      "file": "assets/arithmetic.brf",
+      "hash": "453023227605a7efce095cd940dfb7188ac1d67f0ef5e095a07bd322c135ceb3",
+      "needs": [
+        "numbers"
+      ]
+    }
+  },
+  "fingerprint": "1a216648e06fe1b3dc7d1deeaed0e193d080aa9590714f8e79e6b25b3f801537"
+}

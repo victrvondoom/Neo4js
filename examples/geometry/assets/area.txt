@@ -1,0 +1,1 @@
+Question one. Find the area of a right triangle with base eight centimetres and perpendicular height six centimetres.

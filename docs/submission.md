@@ -1,0 +1,13 @@
+# PlateProof · Devpost submission text
+
+A diagram can look unchanged long after its source has been corrected. PlateProof gives accessible publishing teams an offline answer to an editorial question: which learners would receive an unreviewed version of this exercise, why, and what needs another review?
+
+The example changes a triangle base from 8 cm to 12 cm. Two questions share a tactile plate and a spoken explanation. One arithmetic question is independent. The graph connects questions, access profiles, alternative representations, upstream files and version-specific review receipts. One changed measurement moves four question/profile pairs into review. Inspecting one receipt reveals the exact file path and cell change. Two shared reviews cover every blocked pair once the content has been corrected and reviewed.
+
+**Relate use.** The Python binding runs Cypher against local single-file stores. The working CLI and optional local web desk read the same graph. Both edition snapshots are in the public repository.
+
+**Tools and authorship.** This project used significant AI coding assistance for research, product design, implementation, tests, documentation and demo preparation. Runtime decisions use Relate, deterministic Python and recorded editorial inputs. The sample workbook and review records are original, synthetic teaching material. The narration uses the Flite speech synthesizer. The walkthrough presents screenshots of the running local application with narration and captions.
+
+**Evidence.** The README links the demo, editable fixture, both graphs and tests. The fixture demonstrates dependency freshness and review planning. User studies, physical embossing checks and publisher adoption remain unvalidated.
+
+[Public repository](https://github.com/victrvondoom/Neo4js) · [Narrated demo](https://raw.githubusercontent.com/victrvondoom/Neo4js/main/demo/walkthrough.mp4)

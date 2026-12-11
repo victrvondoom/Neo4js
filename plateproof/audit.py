@@ -1,0 +1,92 @@
+"""Evaluate edition readiness and find a minimum set of distinct review tasks."""
+from collections import deque
+from datetime import datetime
+from itertools import combinations
+
+from .model import evidence, fingerprint
+from .store import read
+
+
+def trace(root, target, graph):
+    todo = deque([(root, [root])])
+    seen = {root}
+    while todo:
+        key, path = todo.popleft()
+        if key == target:
+            return path
+        for parent in graph.get(key, {}).get("needs", []):
+            if parent not in seen:
+                seen.add(parent)
+                todo.append((parent, path + [parent]))
+    return []
+
+
+def assess_asset(key, assets, receipts):
+    current = evidence(key, assets)
+    stamp = fingerprint(key, current)
+    result = {"name": assets[key]["name"], "file": assets[key]["file"], "fingerprint": stamp,
+              "state": "unreviewed", "changes": []}
+    if not receipts:
+        return result
+    latest = max(receipts, key=lambda r: (datetime.fromisoformat(r["at"].replace("Z", "+00:00")),
+                                          r["fingerprint"], r["reviewer"]))
+    result["review"] = {k: latest[k] for k in ("reviewer", "at", "fingerprint")}
+    previous = latest["closure"]
+    result["state"] = "current" if latest["fingerprint"] == stamp else "stale"
+    for part in sorted(previous.keys() | current.keys()):
+        before, after = previous.get(part), current.get(part)
+        if before == after:
+            continue
+        old_facts = (before or {}).get("facts", {})
+        new_facts = (after or {}).get("facts", {})
+        facts = [{"label": field, "before": old_facts.get(field), "after": new_facts.get(field)}
+                 for field in sorted(old_facts.keys() | new_facts.keys()) if old_facts.get(field) != new_facts.get(field)]
+        result["changes"].append({"asset": part, "path": trace(key, part, current) or trace(key, part, previous),
+                                  "before": before, "after": after, "facts": facts})
+    return result
+
+
+def minimum_reviews(needs, limit=16):
+    """Each need accepts any one bundle. A bundle requires all its review units."""
+    pending = [row["missing"] for row in needs if row["state"] == "blocked"]
+    candidates = sorted({key for options in pending for opt in options for key in opt})
+    if len(candidates) > limit:
+        return {"exact": False, "size": None, "choices": [], "count": None, "limit": limit}
+    # Bit masks keep the bounded search cheap even when questions reuse many artifacts.
+    bit = {key: 1 << i for i, key in enumerate(candidates)}
+    checks = {tuple(sorted({sum(bit[k] for k in bundle) for bundle in options})) for options in pending}
+    for size in range(len(candidates) + 1):
+        winners, count = [], 0
+        for chosen in combinations(candidates, size):
+            mask = sum(bit[k] for k in chosen)
+            if all(any(mask & option == option for option in group) for group in checks):
+                count += 1
+                if len(winners) < 5:
+                    winners.append(list(chosen))
+        if count:
+            return {"exact": True, "size": size, "choices": winners, "count": count, "limit": limit}
+    raise ValueError("No review plan for the declared access options")
+
+
+def audit(path, assume=()):
+    title, assets, access, reviews = read(path)
+    used = sorted({r["asset"] for r in access})
+    states = {key: assess_asset(key, assets, reviews.get(key, [])) for key in used}
+    assumed = set(assume)
+    if not assumed <= states.keys():
+        raise ValueError("Unknown review unit in preview")
+    grouped = {}
+    for r in access:
+        group = grouped.setdefault((r["question"], r["profile"]),
+                                   {"question": r["question"], "title": r["title"], "profile": r["profile"], "options": {}})
+        group["options"].setdefault(r["option"], []).append(r["asset"])
+    needs = []
+    for item in grouped.values():
+        item["options"] = list(item["options"].values())
+        item["missing"] = [[k for k in option if states[k]["state"] != "current" and k not in assumed]
+                           for option in item["options"]]
+        item["state"] = "ready" if [] in item["missing"] else "blocked"
+        needs.append(item)
+    return {"title": title, "needs": needs, "units": states, "assumed": sorted(assumed),
+            "ready": sum(r["state"] == "ready" for r in needs), "total": len(needs),
+            "plan": minimum_reviews(needs)}

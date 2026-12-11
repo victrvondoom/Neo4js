@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" role="img" aria-labelledby="title desc">
+<title id="title">Figure 4A, revision one</title>
+<desc id="desc">Right triangle ABC. The base is eight centimetres and the height is six.</desc>
+<path d="M45 170 H205 L45 50 Z M45 155 H60 V170" fill="none" stroke="black" stroke-width="3"/>
+<g font-family="sans-serif" font-size="16"><text x="28" y="190">A</text><text x="210" y="190">B</text><text x="22" y="45">C</text><text x="98" y="194">8 cm</text><text x="2" y="114">6 cm</text></g>
+</svg>

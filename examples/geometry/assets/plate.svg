@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="145mm" height="115mm" viewBox="0 0 145 115" role="img" aria-labelledby="title desc">
+<title id="title">Tactile master for Figure 4A, revision one</title>
+<desc id="desc">Triangle outline. One raised dot identifies the horizontal base. Two dots identify the vertical height. Use the accompanying symbol key.</desc>
+<path d="M30 85 H110 L30 25 Z" stroke="black" stroke-width="1.7" fill="none" stroke-linejoin="round"/>
+<g fill="black"><circle cx="68" cy="93" r="1.6"/><circle cx="21" cy="49" r="1.6"/><circle cx="21" cy="55" r="1.6"/></g>
+</svg>

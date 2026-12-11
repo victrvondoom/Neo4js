@@ -1,0 +1,76 @@
+# PlateProof
+
+An offline review desk for accessible workbooks. When a diagram changes, PlateProof tells an editor which questions still have a reviewed tactile or screen-reader version, shows the dependency that invalidated each receipt, and finds the smallest set of artifacts to correct and re-review.
+
+[Watch the narrated 82-second demonstration](https://raw.githubusercontent.com/victrvondoom/Neo4js/main/demo/walkthrough.mp4) · [Read the transcript](demo/transcript.md) · [Open the captions](demo/walkthrough.vtt)
+
+## Try it in two commands
+
+From the repository root, use Python 3.11 or newer with a supported Relate wheel. Python 3.12 on Linux was tested. The install needs internet access once. Both the CLI and review desk then run offline.
+
+```sh
+python -m pip install -r requirements.txt
+python -m plateproof audit
+```
+
+The committed revised edition returns **2 of 6 question/profile pairs ready**. A change to the base of a triangle, from 8 cm to 12 cm, invalidates both access routes for two geometry questions. The independent arithmetic question keeps both routes. The exact plan identifies **two distinct review units**, the shared tactile master and spoken diagram.
+
+```sh
+python -m plateproof serve
+```
+
+Open [the local review desk](http://127.0.0.1:8765/). Choose **Before revision** and **After revision**. Expand **Tactile diagram master** under **Review evidence** to see the cell change, dependency path and fingerprints. In **Preview a review**, select the tactile master and then the spoken diagram. The ready count goes from 2 to 4 to 6. Clearing the preview restores the saved result. The page supports keyboard navigation, native form controls and text labels. The CLI and JSON expose the same decisions.
+
+## How it uses Relate
+
+PlateProof uses **single-file mode** so an editor can hand another reviewer an inspectable snapshot with the actual relationships and review evidence. Python embeds Relate in process. A local web server is optional. Every audit opens the selected graph read-only and runs Cypher against it.
+
+| Relationship | Meaning |
+| --- | --- |
+| Edition → Question → Need | A question has a declared access profile, such as a screen-reader edition. |
+| Need → Option → Asset | Any listed option can satisfy a need. Every artifact in the chosen option must be current. |
+| Asset → DERIVED_FROM → Asset | A tactile master depends on a drawing, which depends on measured values. |
+| Review → CHECKED → Asset | A receipt binds the asset to its transitive input files, content hashes and dependency edges at review time. |
+
+The engine returns the question-to-artifact paths, provenance edges and stored receipts. Python compares their fingerprints, identifies changed inputs and solves the shared review problem. The source for each query is in [store.py](plateproof/store.py). Run this query with the optional Relate CLI, or paste it into another Relate client.
+
+```sh
+relate -d data/revised.rl "MATCH (q:Question)-[:REQUIRES]->(n:Need)-[:ACCEPTS]->(:Option)-[:USES]->(a:Asset)-[:DERIVED_FROM]->(d:Asset) RETURN q.id AS question, n.profile AS profile, a.id AS adaptation, d.id AS source ORDER BY question, profile"
+```
+
+## Where the evidence lives
+
+| Path | Use |
+| --- | --- |
+| [data/revised.rl](data/revised.rl) | Default snapshot with the revised measurement and original review receipts. |
+| [data/baseline.rl](data/baseline.rl) | Earlier edition with six current pairs. |
+| [examples/geometry](examples/geometry) | Editable source workbook, SVG masters, descriptions, BRF prompt and dependency manifest. |
+| [examples/history](examples/history) | Original measurement file used to reconstruct the earlier edition. |
+| [data/example-receipts](data/example-receipts) | Synthetic review records for the teaching example. |
+| [Author guide](docs/authoring.md) | Adapt the manifest, build a graph and record an actual editorial review. |
+| [Research and competitor tables](docs/research/README.md) | Event evidence, implementation comparisons and discovery limits. |
+| [Product strategy](docs/strategy.md) | Prior art, rubric, technical choices and validation gaps. |
+
+## Reproduce and compare
+
+```sh
+python -m plateproof reproduce --out work
+python -m plateproof audit work/baseline.rl
+python -m plateproof audit work/revised.rl --json
+python -m plateproof audit work/revised.rl --assume plate
+python -m unittest discover -s tests -v
+python tests/compare_baselines.py
+```
+
+| Method on the same revised workbook | Result |
+| --- | --- |
+| Match each output file to its own reviewed bytes | 6/6 appear ready. All four affected pairs are missed. |
+| Check every dependency in Relate | 2/6 have a current access route. |
+| Review every stale adaptation | 4 distinct artifacts. |
+| Find a sufficient set across alternative routes | 2 distinct artifacts. Other stale alternatives remain visible. |
+
+These are measured fixture outcomes. Signed-off routes depend on the publisher declaring dependencies and acceptable alternatives accurately. A person still checks the adapted content, tactile layout and physical output. A current receipt describes the recorded review of those exact inputs. There has been no publisher pilot or validation by blind readers. The planner minimizes the number of distinct review units on a fixed edition. Changed source files can invalidate additional receipts when the graph is rebuilt.
+
+## Project details
+
+Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/). The [submission text](docs/submission.md) lists the tools used and the scope of the demonstration. The project code and original educational fixtures use the [MIT license](LICENSE).

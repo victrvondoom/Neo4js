@@ -1,0 +1,19 @@
+{
+  "schema": 1, "title": "Geometry workbook · Unit 4",
+  "assets": [
+    {"id":"measurements","name":"Triangle measurements","file":"assets/measurements.csv","needs":[],"observe":[{"label":"Base length (cm)","key":"vertex","row":"B","column":"x_cm"}]},
+    {"id":"diagram","name":"Figure 4A drawing","file":"assets/figure.svg","needs":["measurements"]},
+    {"id":"spoken","name":"Shared spoken diagram","file":"assets/spoken.txt","needs":["diagram"]},
+    {"id":"plate","name":"Tactile diagram master","file":"assets/plate.svg","needs":["diagram","key"]},
+    {"id":"key","name":"Tactile symbol key","file":"assets/key.txt","needs":[]},
+    {"id":"area-note","name":"Area question description","file":"assets/area.txt","needs":["diagram"]},
+    {"id":"side-note","name":"Side comparison description","file":"assets/sides.txt","needs":["diagram"]},
+    {"id":"numbers","name":"Arithmetic prompt","file":"assets/numbers.txt","needs":[]},
+    {"id":"dots","name":"Braille arithmetic prompt","file":"assets/arithmetic.brf","needs":["numbers"]}
+  ],
+  "questions": [
+    {"id":"Q1","title":"Find the triangle’s area","profiles":{"Screen reader":[["spoken"],["area-note"]],"Tactile diagram":[["plate","key"]]}},
+    {"id":"Q2","title":"Compare the two legs","profiles":{"Screen reader":[["spoken"],["side-note"]],"Tactile diagram":[["plate","key"]]}},
+    {"id":"Q3","title":"Add two numbers","profiles":{"Screen reader":[["numbers"]],"Tactile diagram":[["dots"]]}}
+  ]
+}

@@ -1,0 +1,2 @@
+Triangle symbol key. One dot marks the base. Two dots mark the height.
+The sample master uses one centimetre on paper for one centimetre of side length. Print at actual size.

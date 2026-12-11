@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "asset": "side-note",
+  "reviewer": "Demonstration fixture",
+  "at": "2026-12-01T10:00:00+00:00",
+  "closure": {
+    "measurements": {
+      "file": "assets/measurements.csv",
+      "hash": "fd71c866d6915d768b86665d610b5b7910478df37728085481050e2d2c4cb49f",
+      "needs": [],
+      "facts": {
+        "Base length (cm)": "8"
+      }
+    },
+    "diagram": {
+      "file": "assets/figure.svg",
+      "hash": "661a6a334b080788a5a489f4ddab32df84963f761b27a1dbbee5c6de67143b25",
+      "needs": [
+        "measurements"
+      ]
+    },
+    "side-note": {
+      "file": "assets/sides.txt",
+      "hash": "2ffc047024887b527b098cd9d167a446553671f598c8594d2ed9fcdf77c71b69",
+      "needs": [
+        "diagram"
+      ]
+    }
+  },
+  "fingerprint": "0e525cbf8a900baf0c732e6d2ec656fca890721b95dbeeed43a79cc95e1686a2"
+}
