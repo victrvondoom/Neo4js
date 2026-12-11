@@ -14,7 +14,7 @@ import relate
 from .audit import audit, impact
 from .handoff import handoff, write_handoff
 from .model import load_edition, make_receipt
-from .store import build
+from .store import build, graph_document, write_graph
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = ROOT / "data" / "revised.rl"
@@ -82,6 +82,11 @@ def main(argv=None):
     dest = h.add_mutually_exclusive_group()
     dest.add_argument("--out", type=Path, help="Write an HTML file (default: stdout)")
     dest.add_argument("--check", type=Path, help="Compare an existing handoff with the selected saved editions")
+    x = subs.add_parser("export", help="Copy a saved store into the browser review desk format")
+    x.add_argument("store", type=Path, nargs="?", default=DEFAULT)
+    target = x.add_mutually_exclusive_group()
+    target.add_argument("--out", type=Path, help="Write the graph document (default: stdout)")
+    target.add_argument("--check", type=Path, help="Compare an existing graph document with the store")
     rehearsal = subs.add_parser("rehearse", help="Predict access after one asset changes")
     rehearsal.add_argument("store", type=Path)
     rehearsal.add_argument("source", help="Asset ID from the edition manifest")
@@ -123,6 +128,19 @@ def main(argv=None):
                 print(args.out)
             else:
                 sys.stdout.buffer.write(document)
+        elif args.command == "export":
+            document = graph_document(args.store)
+            if args.check is not None:
+                if args.check.read_text(encoding="utf-8") != document:
+                    parser.exit(1, f"{args.check} differs from the graph in {args.store}.\n")
+                print(f"{args.check} matches the graph in {args.store}.")
+            elif args.out is not None:
+                if args.out.resolve() == args.store.resolve():
+                    raise ValueError("Choose an output file separate from the edition snapshot")
+                write_graph(args.out, document)
+                print(args.out)
+            else:
+                sys.stdout.write(document)
         elif args.command == "rehearse":
             print(output_json(audit(args.store, source=args.source, second=args.second)["rehearsal"]))
         elif args.command == "build":

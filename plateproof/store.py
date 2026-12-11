@@ -1,8 +1,10 @@
 """Build a standalone Relate graph, then read audit inputs through Cypher."""
+import hashlib
 import json
 import os
+import re
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 import relate
 
@@ -23,6 +25,14 @@ MATCH (r:Review)-[:CHECKED]->(a:Asset)
 RETURN a.id AS asset, r.reviewer AS reviewer, r.at AS at,
        r.fingerprint AS fingerprint, r.closure AS closure
 """
+NODE_QUERY = "MATCH (n) RETURN id(n) AS id, labels(n) AS labels, properties(n) AS properties ORDER BY id"
+LINK_QUERY = """
+MATCH (a)-[r]->(b)
+RETURN id(a) AS source, type(r) AS type, id(b) AS target, properties(r) AS properties
+ORDER BY source, type, target
+"""
+GRAPH_FORMAT = "plateproof-relate-graph"
+NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 def build(directory, receipts, output):
@@ -85,3 +95,44 @@ def read(path):
             reviews.setdefault(row["asset"], []).append(row)
         access = [dict(r) for r in db.execute(ACCESS_QUERY)]
     return editions[0]["title"], assets, access, reviews
+
+
+def export_graph(path):
+    """Copy every node and relationship of a saved store for the browser review desk.
+
+    Labels and relationship types are checked here and again in the browser because
+    Cypher cannot take them as parameters.
+    """
+    store = Path(path)
+    read(store)
+    content = store.read_bytes()
+    with relate.connect(str(store), read_only=True) as db:
+        nodes = [dict(row) for row in db.execute(NODE_QUERY)]
+        links = [dict(row) for row in db.execute(LINK_QUERY)]
+    for name in [label for node in nodes for label in node["labels"]] + [link["type"] for link in links]:
+        if not NAME.fullmatch(name):
+            raise ValueError(f"Unsupported label or relationship type {name!r}")
+    return {"format": GRAPH_FORMAT, "version": 1,
+            "source": {"name": store.name, "bytes": len(content),
+                       "sha256": hashlib.sha256(content).hexdigest(), "engine": f"relate-db {relate.__version__}"},
+            "counts": {"nodes": len(nodes), "links": len(links)}, "nodes": nodes, "links": links}
+
+
+def graph_document(path):
+    return json.dumps(export_graph(path), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+
+
+def write_graph(path, document):
+    """Replace a graph document atomically with ordinary, publishable file permissions."""
+    target = Path(path)
+    if target.suffix.lower() != ".json":
+        raise ValueError("Use a .json output file for the graph document")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile("w", encoding="utf-8", dir=target.parent, delete=False) as stream:
+        stage = Path(stream.name)
+        stream.write(document)
+    try:
+        stage.chmod(0o644)
+        stage.replace(target)
+    finally:
+        stage.unlink(missing_ok=True)

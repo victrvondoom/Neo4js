@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="PlateProof finds which accessible workbook questions lost their reviewed tactile or screen-reader version, using Relate's graph engine in the browser.">
+<title>PlateProof · Browser review desk</title>
+<link rel="stylesheet" href="desk.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to edition</a>
+<header><div><strong>PlateProof</strong><span>Accessible publishing · Relate in your browser</span></div></header>
+<main id="main">
+<p id="status" class="status" role="status">Starting Relate’s WebAssembly engine and rebuilding the saved editions in this tab…</p>
+<noscript><p class="status error">This browser desk needs JavaScript and WebAssembly. The <a href="https://github.com/victrvondoom/Neo4js#try-it-in-two-commands">Python CLI and local desk</a> make the same decisions.</p></noscript>
+<p id="announcer" class="notice" role="alert" aria-live="assertive"></p>
+<div id="app"></div>
+<section id="explore" class="explore" aria-labelledby="explore-heading" hidden>
+<h2 id="explore-heading">Explore the graph with Cypher</h2>
+<p>Each statement runs read-only against the <strong id="console-edition">After revision</strong> graph held by Relate in this tab, with a three-second limit. Switch editions above to query the other snapshot.</p>
+<form id="console">
+<label for="preset">Example query</label>
+<select id="preset"></select>
+<label for="cypher">Cypher statement</label>
+<textarea id="cypher" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div><button>Run query</button></div>
+</form>
+<div id="query-result" aria-live="polite"></div>
+</section>
+<footer>
+<p><strong>How this page works.</strong> <code>python -m plateproof export</code> copies every node and relationship from the committed single-file stores <code>data/baseline.rl</code> and <code>data/revised.rl</code>. This page rebuilds them in Relate’s in-memory WebAssembly engine, runs the same Cypher queries as the CLI and evaluates receipts with SHA-256 in the browser. The repository test suite checks that the Python desk and this page agree on every audit, review preview, single or paired source rehearsal and edition comparison.</p>
+<ul>
+<li><a href="https://github.com/victrvondoom/Neo4js">Source, setup and tests</a></li>
+<li><a href="https://github.com/victrvondoom/Neo4js/blob/main/demo/review-handoff.html">Sample offline handoff</a> (download the raw file and open it locally)</li>
+<li><a href="vendor/relate-wasm-1.6.0/SOURCE.md">Engine version, license and checksums</a></li>
+</ul>
+<p>The workbook and review records are synthetic teaching material. A person still judges adapted content and physical output.</p>
+</footer>
+</main>
+</body>
+</html>
