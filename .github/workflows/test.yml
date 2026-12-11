@@ -15,3 +15,18 @@ jobs:
       - run: python tests/compare_baselines.py
       - run: python -m plateproof reproduce --out work
       - run: python -m plateproof audit work/revised.rl
+  browser-desk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements.txt
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: python tests/desk_expected.py expected.json
+      - run: node tests/desk_parity.mjs expected.json

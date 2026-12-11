@@ -4,11 +4,13 @@ An offline review desk for accessible workbooks. When a diagram changes, PlatePr
 
 [Watch the narrated 82-second demonstration](https://raw.githubusercontent.com/victrvondoom/Neo4js/main/demo/walkthrough.mp4) · [Read the transcript](demo/transcript.md) · [Open the captions](demo/walkthrough.vtt)
 
+**Explore it without installing anything.** [Open the browser review desk](https://victrvondoom.github.io/Neo4js/desk/). The page loads Relate 1.6.0's WebAssembly engine and rebuilds both committed graphs in your tab. It then runs the same Cypher and reaches the same decisions as the CLI. A read-only Cypher console lets you query either snapshot. [Open the paired edit directly](https://victrvondoom.github.io/Neo4js/desk/?edition=baseline&source=spoken&second=area-note#source-change). Two individually safe edits remove Q1's last reviewed screen-reader description.
+
 **Read a sample editorial handoff offline.** Download [review-handoff.html](demo/review-handoff.html) using GitHub’s **Download raw file** button and open it in a browser. It shows which four question/profile pairs lost their reviewed options, the two artifacts to correct, and the measurement behind the decision. The report opens without Python or a server.
 
 ## Try it in two commands
 
-From the repository root, use Python 3.11 or newer with a supported Relate wheel. Python 3.12 on Linux was tested. The install needs internet access once. Both the CLI and review desk then run offline.
+From the repository root, use Python 3.11 or newer with a supported Relate wheel. Python 3.12 and 3.13 on Linux were tested. The install needs internet access once. Both the CLI and review desk then run offline.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -63,7 +65,7 @@ One local Linux x86-64 run with Python 3.12.16 and Relate 1.6.0. Each scenario r
 
 ## How it uses Relate
 
-PlateProof uses **single-file mode** so an editor can hand another reviewer an inspectable snapshot with the actual relationships and review evidence. Python embeds Relate in process. A local web server is optional. Every audit opens the selected graph read-only and runs Cypher against it.
+PlateProof uses **single-file mode** so an editor can hand another reviewer an inspectable snapshot with the actual relationships and review evidence. Python embeds Relate in process. A local web server is optional. Every audit opens the selected graph read-only and runs Cypher against it. The browser desk runs the same queries in Relate's WebAssembly build, so both runtimes read the same relationships.
 
 | Relationship | Meaning |
 | --- | --- |
@@ -78,6 +80,23 @@ The engine returns the question-to-artifact paths, provenance edges and stored r
 relate -d data/revised.rl "MATCH (q:Question)-[:REQUIRES]->(n:Need)-[:ACCEPTS]->(:Option)-[:USES]->(a:Asset)-[:DERIVED_FROM]->(d:Asset) RETURN q.id AS question, n.profile AS profile, a.id AS adaptation, d.id AS source ORDER BY question, profile"
 ```
 
+## The same graph in Relate WebAssembly
+
+![The browser desk rehearsing two edits made together. Q1 for screen readers would lose access only when both files change. Q2 keeps its side comparison description. One of two artifacts restores coverage.](demo/browser-desk.png)
+
+The [browser review desk](https://victrvondoom.github.io/Neo4js/desk/) is a static page with no server-side code. `python -m plateproof export` copies every node and relationship from each committed `.rl` store, together with the store's SHA-256. In the browser, the page rebuilds each graph in Relate's in-memory WebAssembly engine inside one transaction and checks the node and relationship counts. It then runs the Cypher text used in [store.py](plateproof/store.py). [engine.js](docs/desk/engine.js) follows `audit.py` step by step and recomputes every receipt fingerprint with the browser's SHA-256. The desk includes edition switching, review evidence, review previews, single and paired source rehearsals and the comparison with the earlier edition. Settings are kept in the address, so a link can reopen a specific rehearsal.
+
+```sh
+python tests/desk_expected.py expected.json
+node tests/desk_parity.mjs expected.json
+```
+
+The parity check runs the page in headless Chromium through Playwright. It compares **272 audits, previews and rehearsals, 6 edition comparisons and 303 generated review-planning problems** with Python. Every result must match exactly. It covers both committed editions and a third one built during the test. In that edition, the latest receipt depends on time-zone offsets, seconds, microseconds and fingerprint ties. Deliberately changing receipt ordering, time parsing or option coverage in `engine.js` makes the check fail. The same script exercises the interface, keyboard focus, the read-only console and its statement time limit. CI runs it on every push. One local axe-core 4.10.3 scan found no WCAG 2.2 AA or best-practice violations in three page states.
+
+To serve the page yourself, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [http://127.0.0.1:8000/desk/](http://127.0.0.1:8000/desk/). After rebuilding a store, regenerate its export with `python -m plateproof export data/revised.rl --out docs/desk/editions/revised.json`. Verify it with `--check`. The unit tests fail if a committed export drifts from its store.
+
+The page loads nothing from other origins and uploads nothing. Its content policy refuses inline scripts and permits WebAssembly compilation only. Console statements run in read-only mode and stop after three seconds. The [vendored engine](docs/desk/vendor/relate-wasm-1.6.0/SOURCE.md) matched npm's published integrity value, and the tests pin each file by SHA-256. The engine download is about 9.5 MB before compression. Building stores and recording receipts remain CLI tasks.
+
 ## Where the evidence lives
 
 | Path | Use |
@@ -87,6 +106,8 @@ relate -d data/revised.rl "MATCH (q:Question)-[:REQUIRES]->(n:Need)-[:ACCEPTS]->
 | [examples/geometry](examples/geometry) | Editable source workbook, SVG masters, descriptions, BRF prompt and dependency manifest. |
 | [examples/history](examples/history) | Original measurement file used to reconstruct the earlier edition. |
 | [data/example-receipts](data/example-receipts) | Synthetic review records for the teaching example. |
+| [docs/desk](docs/desk) | Browser review desk, graph exports of both stores and the pinned Relate WebAssembly engine. |
+| [tests/desk_parity.mjs](tests/desk_parity.mjs) | Browser and Python decision comparison, plus interface checks. |
 | [Author guide](docs/authoring.md) | Adapt the manifest, build a graph and record an actual editorial review. |
 | [Research and competitor tables](docs/research/README.md) | 519 gallery entries, 599 source URLs, a ranked technical comparison and the evidence behind each attribution. |
 | [Product strategy](docs/strategy.md) | Prior art, rubric, technical choices and validation gaps. |

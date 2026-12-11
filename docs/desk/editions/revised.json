@@ -1,0 +1,637 @@
+{
+ "counts": {
+  "links": 41,
+  "nodes": 34
+ },
+ "format": "plateproof-relate-graph",
+ "links": [
+  {
+   "properties": {},
+   "source": 0,
+   "target": 10,
+   "type": "INCLUDES"
+  },
+  {
+   "properties": {},
+   "source": 0,
+   "target": 16,
+   "type": "INCLUDES"
+  },
+  {
+   "properties": {},
+   "source": 0,
+   "target": 22,
+   "type": "INCLUDES"
+  },
+  {
+   "properties": {},
+   "source": 2,
+   "target": 1,
+   "type": "DERIVED_FROM"
+  },
+  {
+   "properties": {},
+   "source": 3,
+   "target": 2,
+   "type": "DERIVED_FROM"
+  },
+  {
+   "properties": {},
+   "source": 4,
+   "target": 2,
+   "type": "DERIVED_FROM"
+  },
+  {
+   "properties": {},
+   "source": 4,
+   "target": 5,
+   "type": "DERIVED_FROM"
+  },
+  {
+   "properties": {},
+   "source": 6,
+   "target": 2,
+   "type": "DERIVED_FROM"
+  },
+  {
+   "properties": {},
+   "source": 7,
+   "target": 2,
+   "type": "DERIVED_FROM"
+  },
+  {
+   "properties": {},
+   "source": 9,
+   "target": 8,
+   "type": "DERIVED_FROM"
+  },
+  {
+   "properties": {},
+   "source": 10,
+   "target": 11,
+   "type": "REQUIRES"
+  },
+  {
+   "properties": {},
+   "source": 10,
+   "target": 14,
+   "type": "REQUIRES"
+  },
+  {
+   "properties": {},
+   "source": 11,
+   "target": 12,
+   "type": "ACCEPTS"
+  },
+  {
+   "properties": {},
+   "source": 11,
+   "target": 13,
+   "type": "ACCEPTS"
+  },
+  {
+   "properties": {},
+   "source": 12,
+   "target": 3,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 13,
+   "target": 6,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 14,
+   "target": 15,
+   "type": "ACCEPTS"
+  },
+  {
+   "properties": {},
+   "source": 15,
+   "target": 4,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 15,
+   "target": 5,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 16,
+   "target": 17,
+   "type": "REQUIRES"
+  },
+  {
+   "properties": {},
+   "source": 16,
+   "target": 20,
+   "type": "REQUIRES"
+  },
+  {
+   "properties": {},
+   "source": 17,
+   "target": 18,
+   "type": "ACCEPTS"
+  },
+  {
+   "properties": {},
+   "source": 17,
+   "target": 19,
+   "type": "ACCEPTS"
+  },
+  {
+   "properties": {},
+   "source": 18,
+   "target": 3,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 19,
+   "target": 7,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 20,
+   "target": 21,
+   "type": "ACCEPTS"
+  },
+  {
+   "properties": {},
+   "source": 21,
+   "target": 4,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 21,
+   "target": 5,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 22,
+   "target": 23,
+   "type": "REQUIRES"
+  },
+  {
+   "properties": {},
+   "source": 22,
+   "target": 25,
+   "type": "REQUIRES"
+  },
+  {
+   "properties": {},
+   "source": 23,
+   "target": 24,
+   "type": "ACCEPTS"
+  },
+  {
+   "properties": {},
+   "source": 24,
+   "target": 8,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 25,
+   "target": 26,
+   "type": "ACCEPTS"
+  },
+  {
+   "properties": {},
+   "source": 26,
+   "target": 9,
+   "type": "USES"
+  },
+  {
+   "properties": {},
+   "source": 27,
+   "target": 6,
+   "type": "CHECKED"
+  },
+  {
+   "properties": {},
+   "source": 28,
+   "target": 9,
+   "type": "CHECKED"
+  },
+  {
+   "properties": {},
+   "source": 29,
+   "target": 5,
+   "type": "CHECKED"
+  },
+  {
+   "properties": {},
+   "source": 30,
+   "target": 8,
+   "type": "CHECKED"
+  },
+  {
+   "properties": {},
+   "source": 31,
+   "target": 4,
+   "type": "CHECKED"
+  },
+  {
+   "properties": {},
+   "source": 32,
+   "target": 7,
+   "type": "CHECKED"
+  },
+  {
+   "properties": {},
+   "source": 33,
+   "target": 3,
+   "type": "CHECKED"
+  }
+ ],
+ "nodes": [
+  {
+   "id": 0,
+   "labels": [
+    "Edition"
+   ],
+   "properties": {
+    "schema": 1,
+    "title": "Geometry workbook · Unit 4"
+   }
+  },
+  {
+   "id": 1,
+   "labels": [
+    "Asset"
+   ],
+   "properties": {
+    "facts": "{\"Base length (cm)\":\"12\"}",
+    "file": "assets/measurements.csv",
+    "hash": "acac56f59aeb1ddc0e69df3eae1ffeadd62ea3c3bdd7e9e71c0ef6705256f3a5",
+    "id": "measurements",
+    "name": "Triangle measurements"
+   }
+  },
+  {
+   "id": 2,
+   "labels": [
+    "Asset"
+   ],
+   "properties": {
+    "facts": "{}",
+    "file": "assets/figure.svg",
+    "hash": "661a6a334b080788a5a489f4ddab32df84963f761b27a1dbbee5c6de67143b25",
+    "id": "diagram",
+    "name": "Figure 4A drawing"
+   }
+  },
+  {
+   "id": 3,
+   "labels": [
+    "Asset"
+   ],
+   "properties": {
+    "facts": "{}",
+    "file": "assets/spoken.txt",
+    "hash": "8728c98860a2f96df08023a7b711d46834883c5cbaa5e3107879a8cdb000f11b",
+    "id": "spoken",
+    "name": "Shared spoken diagram"
+   }
+  },
+  {
+   "id": 4,
+   "labels": [
+    "Asset"
+   ],
+   "properties": {
+    "facts": "{}",
+    "file": "assets/plate.svg",
+    "hash": "ef5425a4b6af75a5a5ff3036dda0497b6d13ea6031ba3f3eaeb8987674733347",
+    "id": "plate",
+    "name": "Tactile diagram master"
+   }
+  },
+  {
+   "id": 5,
+   "labels": [
+    "Asset"
+   ],
+   "properties": {
+    "facts": "{}",
+    "file": "assets/key.txt",
+    "hash": "405014578df420c230a4b426e9288d4ac6ca48f077f9b6f27d9ea0bd6ec62d6f",
+    "id": "key",
+    "name": "Tactile symbol key"
+   }
+  },
+  {
+   "id": 6,
+   "labels": [
+    "Asset"
+   ],
+   "properties": {
+    "facts": "{}",
+    "file": "assets/area.txt",
+    "hash": "b2a0a8e520a8fa6c137a3ec8b4d969b8ef7ee1a37754ac1fac5ba99e592961c8",
+    "id": "area-note",
+    "name": "Area question description"
+   }
+  },
+  {
+   "id": 7,
+   "labels": [
+    "Asset"
+   ],
+   "properties": {
+    "facts": "{}",
+    "file": "assets/sides.txt",
+    "hash": "2ffc047024887b527b098cd9d167a446553671f598c8594d2ed9fcdf77c71b69",
+    "id": "side-note",
+    "name": "Side comparison description"
+   }
+  },
+  {
+   "id": 8,
+   "labels": [
+    "Asset"
+   ],
+   "properties": {
+    "facts": "{}",
+    "file": "assets/numbers.txt",
+    "hash": "890a36b0907f14cb1e7215ef6517dbfdc610570c58859c99de71596cda64c12e",
+    "id": "numbers",
+    "name": "Arithmetic prompt"
+   }
+  },
+  {
+   "id": 9,
+   "labels": [
+    "Asset"
+   ],
+   "properties": {
+    "facts": "{}",
+    "file": "assets/arithmetic.brf",
+    "hash": "453023227605a7efce095cd940dfb7188ac1d67f0ef5e095a07bd322c135ceb3",
+    "id": "dots",
+    "name": "Braille arithmetic prompt"
+   }
+  },
+  {
+   "id": 10,
+   "labels": [
+    "Question"
+   ],
+   "properties": {
+    "id": "Q1",
+    "title": "Find the triangle’s area"
+   }
+  },
+  {
+   "id": 11,
+   "labels": [
+    "Need"
+   ],
+   "properties": {
+    "id": "Q1/0",
+    "profile": "Screen reader"
+   }
+  },
+  {
+   "id": 12,
+   "labels": [
+    "Option"
+   ],
+   "properties": {
+    "id": "Q1/0/0"
+   }
+  },
+  {
+   "id": 13,
+   "labels": [
+    "Option"
+   ],
+   "properties": {
+    "id": "Q1/0/1"
+   }
+  },
+  {
+   "id": 14,
+   "labels": [
+    "Need"
+   ],
+   "properties": {
+    "id": "Q1/1",
+    "profile": "Tactile diagram"
+   }
+  },
+  {
+   "id": 15,
+   "labels": [
+    "Option"
+   ],
+   "properties": {
+    "id": "Q1/1/0"
+   }
+  },
+  {
+   "id": 16,
+   "labels": [
+    "Question"
+   ],
+   "properties": {
+    "id": "Q2",
+    "title": "Compare the two legs"
+   }
+  },
+  {
+   "id": 17,
+   "labels": [
+    "Need"
+   ],
+   "properties": {
+    "id": "Q2/0",
+    "profile": "Screen reader"
+   }
+  },
+  {
+   "id": 18,
+   "labels": [
+    "Option"
+   ],
+   "properties": {
+    "id": "Q2/0/0"
+   }
+  },
+  {
+   "id": 19,
+   "labels": [
+    "Option"
+   ],
+   "properties": {
+    "id": "Q2/0/1"
+   }
+  },
+  {
+   "id": 20,
+   "labels": [
+    "Need"
+   ],
+   "properties": {
+    "id": "Q2/1",
+    "profile": "Tactile diagram"
+   }
+  },
+  {
+   "id": 21,
+   "labels": [
+    "Option"
+   ],
+   "properties": {
+    "id": "Q2/1/0"
+   }
+  },
+  {
+   "id": 22,
+   "labels": [
+    "Question"
+   ],
+   "properties": {
+    "id": "Q3",
+    "title": "Add two numbers"
+   }
+  },
+  {
+   "id": 23,
+   "labels": [
+    "Need"
+   ],
+   "properties": {
+    "id": "Q3/0",
+    "profile": "Screen reader"
+   }
+  },
+  {
+   "id": 24,
+   "labels": [
+    "Option"
+   ],
+   "properties": {
+    "id": "Q3/0/0"
+   }
+  },
+  {
+   "id": 25,
+   "labels": [
+    "Need"
+   ],
+   "properties": {
+    "id": "Q3/1",
+    "profile": "Tactile diagram"
+   }
+  },
+  {
+   "id": 26,
+   "labels": [
+    "Option"
+   ],
+   "properties": {
+    "id": "Q3/1/0"
+   }
+  },
+  {
+   "id": 27,
+   "labels": [
+    "Review"
+   ],
+   "properties": {
+    "at": "2026-12-01T10:00:00+00:00",
+    "closure": "{\"area-note\":{\"file\":\"assets/area.txt\",\"hash\":\"b2a0a8e520a8fa6c137a3ec8b4d969b8ef7ee1a37754ac1fac5ba99e592961c8\",\"needs\":[\"diagram\"]},\"diagram\":{\"file\":\"assets/figure.svg\",\"hash\":\"661a6a334b080788a5a489f4ddab32df84963f761b27a1dbbee5c6de67143b25\",\"needs\":[\"measurements\"]},\"measurements\":{\"facts\":{\"Base length (cm)\":\"8\"},\"file\":\"assets/measurements.csv\",\"hash\":\"fd71c866d6915d768b86665d610b5b7910478df37728085481050e2d2c4cb49f\",\"needs\":[]}}",
+    "fingerprint": "f599d66cd4638808967060822e41fd427b5820260ac8a6a270ec9586b532d78d",
+    "reviewer": "Demonstration fixture"
+   }
+  },
+  {
+   "id": 28,
+   "labels": [
+    "Review"
+   ],
+   "properties": {
+    "at": "2026-12-01T10:00:00+00:00",
+    "closure": "{\"dots\":{\"file\":\"assets/arithmetic.brf\",\"hash\":\"453023227605a7efce095cd940dfb7188ac1d67f0ef5e095a07bd322c135ceb3\",\"needs\":[\"numbers\"]},\"numbers\":{\"file\":\"assets/numbers.txt\",\"hash\":\"890a36b0907f14cb1e7215ef6517dbfdc610570c58859c99de71596cda64c12e\",\"needs\":[]}}",
+    "fingerprint": "1a216648e06fe1b3dc7d1deeaed0e193d080aa9590714f8e79e6b25b3f801537",
+    "reviewer": "Demonstration fixture"
+   }
+  },
+  {
+   "id": 29,
+   "labels": [
+    "Review"
+   ],
+   "properties": {
+    "at": "2026-12-01T10:00:00+00:00",
+    "closure": "{\"key\":{\"file\":\"assets/key.txt\",\"hash\":\"405014578df420c230a4b426e9288d4ac6ca48f077f9b6f27d9ea0bd6ec62d6f\",\"needs\":[]}}",
+    "fingerprint": "fad8d5461146844e1463d0f3115796f389c26833fa5190d692d674702daff4ac",
+    "reviewer": "Demonstration fixture"
+   }
+  },
+  {
+   "id": 30,
+   "labels": [
+    "Review"
+   ],
+   "properties": {
+    "at": "2026-12-01T10:00:00+00:00",
+    "closure": "{\"numbers\":{\"file\":\"assets/numbers.txt\",\"hash\":\"890a36b0907f14cb1e7215ef6517dbfdc610570c58859c99de71596cda64c12e\",\"needs\":[]}}",
+    "fingerprint": "19fa266aface058a4030669bba561031fee79b75a5731930b49fc647f05246cd",
+    "reviewer": "Demonstration fixture"
+   }
+  },
+  {
+   "id": 31,
+   "labels": [
+    "Review"
+   ],
+   "properties": {
+    "at": "2026-12-01T10:00:00+00:00",
+    "closure": "{\"diagram\":{\"file\":\"assets/figure.svg\",\"hash\":\"661a6a334b080788a5a489f4ddab32df84963f761b27a1dbbee5c6de67143b25\",\"needs\":[\"measurements\"]},\"key\":{\"file\":\"assets/key.txt\",\"hash\":\"405014578df420c230a4b426e9288d4ac6ca48f077f9b6f27d9ea0bd6ec62d6f\",\"needs\":[]},\"measurements\":{\"facts\":{\"Base length (cm)\":\"8\"},\"file\":\"assets/measurements.csv\",\"hash\":\"fd71c866d6915d768b86665d610b5b7910478df37728085481050e2d2c4cb49f\",\"needs\":[]},\"plate\":{\"file\":\"assets/plate.svg\",\"hash\":\"ef5425a4b6af75a5a5ff3036dda0497b6d13ea6031ba3f3eaeb8987674733347\",\"needs\":[\"diagram\",\"key\"]}}",
+    "fingerprint": "0346369c39396dcbab0f5a32abc86add7c0a433b4514e1d2448f2c37bb5637c5",
+    "reviewer": "Demonstration fixture"
+   }
+  },
+  {
+   "id": 32,
+   "labels": [
+    "Review"
+   ],
+   "properties": {
+    "at": "2026-12-01T10:00:00+00:00",
+    "closure": "{\"diagram\":{\"file\":\"assets/figure.svg\",\"hash\":\"661a6a334b080788a5a489f4ddab32df84963f761b27a1dbbee5c6de67143b25\",\"needs\":[\"measurements\"]},\"measurements\":{\"facts\":{\"Base length (cm)\":\"8\"},\"file\":\"assets/measurements.csv\",\"hash\":\"fd71c866d6915d768b86665d610b5b7910478df37728085481050e2d2c4cb49f\",\"needs\":[]},\"side-note\":{\"file\":\"assets/sides.txt\",\"hash\":\"2ffc047024887b527b098cd9d167a446553671f598c8594d2ed9fcdf77c71b69\",\"needs\":[\"diagram\"]}}",
+    "fingerprint": "0e525cbf8a900baf0c732e6d2ec656fca890721b95dbeeed43a79cc95e1686a2",
+    "reviewer": "Demonstration fixture"
+   }
+  },
+  {
+   "id": 33,
+   "labels": [
+    "Review"
+   ],
+   "properties": {
+    "at": "2026-12-01T10:00:00+00:00",
+    "closure": "{\"diagram\":{\"file\":\"assets/figure.svg\",\"hash\":\"661a6a334b080788a5a489f4ddab32df84963f761b27a1dbbee5c6de67143b25\",\"needs\":[\"measurements\"]},\"measurements\":{\"facts\":{\"Base length (cm)\":\"8\"},\"file\":\"assets/measurements.csv\",\"hash\":\"fd71c866d6915d768b86665d610b5b7910478df37728085481050e2d2c4cb49f\",\"needs\":[]},\"spoken\":{\"file\":\"assets/spoken.txt\",\"hash\":\"8728c98860a2f96df08023a7b711d46834883c5cbaa5e3107879a8cdb000f11b\",\"needs\":[\"diagram\"]}}",
+    "fingerprint": "15c75e19df97b03ec477d5bde1c43b978691694ba7abd2b3585b763f10c10cc9",
+    "reviewer": "Demonstration fixture"
+   }
+  }
+ ],
+ "source": {
+  "bytes": 49152,
+  "engine": "relate-db 1.6.0",
+  "name": "revised.rl",
+  "sha256": "ef2a910b047e292eb2429cc92aa3315d208b0dc7b39779108abaa21dc9652ebc"
+ },
+ "version": 1
+}
