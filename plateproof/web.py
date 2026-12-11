@@ -24,8 +24,54 @@ thead{background:#e9ebe2}th{font-size:15px}td:first-child{font-weight:600}.ready
 details{background:#fffcf5;border:1px solid var(--line);margin:8px 0;padding:9px 13px}summary{cursor:pointer;font-weight:650}code{overflow-wrap:anywhere;font-size:.86em}
 :focus-visible{outline:3px solid #316cba;outline-offset:3px}fieldset{margin:12px 0;border:1px solid var(--line);padding:12px 16px}
 label{display:inline-block;padding:5px 11px 5px 0}input{width:18px;height:18px;vertical-align:middle}.sub{color:#43574e}.notice{margin-top:12px;color:var(--rust);font-weight:650}
+.change{border-top:3px solid var(--green);background:#fffef8;padding:0 clamp(12px,3vw,28px) 20px;margin:28px 0}
+.change h2{padding-top:16px;margin-top:0}.change form{margin:12px 0 18px}.change label{font-weight:650}
+select{max-width:100%;padding:7px;border:1px solid #8f9e8d;border-radius:4px;font:inherit;color:var(--ink);background:white}
+.change-table{margin:16px 0;overflow-x:auto}.change caption{font-weight:650;padding:5px 0}.change details{background:var(--paper)}
 @media(max-width:760px){.layout{display:block}.metric{padding:10px 8px}.metric b{font-size:29px}td,th{padding:8px 4px;font-size:14px}.metrics{margin-top:15px}.plan{margin-top:16px}}
 """
+
+
+def change_panel(report, edition):
+    def label(key):
+        return escape(report["sources"][key])
+    simulation = report.get("rehearsal", {})
+    options = []
+    for key in sorted(report["sources"], key=lambda k: report["sources"][k].casefold()):
+        selected = " selected" if key == simulation.get("source") else ""
+        options.append(f'<option value="{escape(key, quote=True)}"{selected}>{label(key)}</option>')
+    panel = (f'<section class="change" id="source-change" aria-labelledby="change-heading">'
+             '<h2 id="change-heading">Rehearse a source change</h2>'
+             '<p>See which learners would lose their last reviewed option if one file changed.</p>'
+             f'<form method="get" action="/#source-change"><input type="hidden" name="edition" value="{edition}">'
+             '<label for="source">Workbook asset</label><select id="source" name="source">'
+             + "".join(options) + '</select> <button>Check access after edit</button></form>')
+    if not simulation:
+        return panel + '</section>'
+    outcomes = {"newly_blocked": "Would lose access", "fallback_available": "Alternative still ready",
+                "already_blocked": "Already awaiting review", "unchanged": "Ready as before"}
+    rows = []
+    def bundles(options):
+        return " or ".join(" + ".join(label(k) for k in option) for option in options)
+    for row in simulation["pairs"]:
+        status = outcomes[row["outcome"]]
+        css = "ready" if row["surviving"] else "blocked"
+        lost = bundles(row["lost"]) or "None"
+        surviving = bundles(row["surviving"]) or "None"
+        rows.append(f'<tr><th scope="row">{escape(row["question"])} · {escape(row["profile"])}</th>'
+                    f'<td class="{css}">{status}</td><td>{lost}</td><td>{surviving}</td></tr>')
+    paths = [f'<li>{" → ".join(label(k) for k in path)}</li>' for path in simulation["paths"].values()]
+    proof = ('<details><summary>Trace dependent review units</summary><ul>' + ''.join(paths)
+             + '</ul></details>') if paths else '<p>No review unit depends on this asset.</p>'
+    return (panel + f'<h3>After editing {label(simulation["source"])}</h3>'
+            f'<p><strong>{simulation["ready_after"]} of {report["total"]}</strong> pairs would stay ready. '
+            f'{simulation["newly_blocked"]} would lose access. '
+            f'{simulation["fallback_available"]} would rely on a remaining alternative.</p>'
+            '<div class="change-table"><table><caption>Predicted access by question and profile</caption>'
+            '<thead><tr><th scope="col">Question and profile</th><th scope="col">After edit</th>'
+            '<th scope="col">Lost options</th><th scope="col">Still reviewed</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>{proof}'
+            f'<a href="/?edition={edition}#source-change">Clear source change</a></section>')
 
 
 def page(report, current, compare):
@@ -90,6 +136,7 @@ def page(report, current, compare):
 <div class="layout"><section><h2>Question readiness</h2><table aria-label="Readiness by question and access profile">
 <thead><tr><th>Question</th><th>Access profile</th><th>Decision</th></tr></thead><tbody>{''.join(rows)}</tbody></table></section>
 <aside class="plan"><h2>Review plan</h2>{advice}</aside></div>
+{change_panel(report, current)}
 <section><h2>Review evidence</h2><p class="sub">Open an artifact to trace its receipt and upstream changes.</p>{''.join(traces)}</section>
 <section><h2>Preview a review</h2>{preview or '<p>There are no outstanding reviews.</p>'}</section></main></body></html>"""
 
@@ -116,7 +163,11 @@ class Handler(BaseHTTPRequestHandler):
             edition = params.get("edition", ["revised"])[0]
             if edition not in ("revised", "baseline") or (edition == "baseline" and not self.baseline):
                 raise ValueError("Unknown edition")
-            report = audit(self.baseline if edition == "baseline" else self.store, params.get("assume", []))
+            source = params.get("source", [None])
+            if len(source) != 1:
+                raise ValueError("Choose one source asset")
+            report = audit(self.baseline if edition == "baseline" else self.store, params.get("assume", []),
+                           source=source[0], include_sources=url.path == "/")
             is_json = url.path == "/audit.json"
             body = (json.dumps(report, ensure_ascii=False) if is_json else page(report, edition, self.baseline)).encode()
         except ValueError as exc:

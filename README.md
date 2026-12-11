@@ -21,6 +21,27 @@ python -m plateproof serve
 
 Open [the local review desk](http://127.0.0.1:8765/). Choose **Before revision** and **After revision**. Expand **Tactile diagram master** under **Review evidence** to see the cell change, dependency path and fingerprints. In **Preview a review**, select the tactile master and then the spoken diagram. The ready count goes from 2 to 4 to 6. Clearing the preview restores the saved result. The page supports keyboard navigation, native form controls and text labels. The CLI and JSON expose the same decisions.
 
+## Before changing a source file
+
+An editor preparing the next workbook can see who would lose reviewed access before touching the artwork. Open **Before revision**, go to **Rehearse a source change**, choose **Triangle measurements**, and activate **Check access after edit**. Four question/profile pairs would lose their last reviewed option. Expand **Trace dependent review units** to follow the tactile master through the drawing back to the measurements.
+
+Choose **Shared spoken diagram** instead. All six pairs would stay ready, but two would depend on their question-specific descriptions. The table names the lost and surviving options for each question. On an already revised edition, previously blocked pairs are identified separately. The rehearsal assumes the selected file's bytes change while the declared dependency graph stays fixed.
+
+```sh
+python -m plateproof rehearse data/baseline.rl measurements
+python -m plateproof rehearse data/baseline.rl spoken
+python tests/benchmark_rehearsal.py --runs 100
+```
+
+The local HTTP endpoint also returns the rehearsal in JSON at [the baseline measurement forecast](http://127.0.0.1:8765/audit.json?edition=baseline&source=measurements). Every route prediction was checked by changing the corresponding file and building a new Relate store. All 108 comparisons of surviving options matched across nine files, six question/profile pairs and two starting editions.
+
+| Selected change | Pairs still ready | Pairs using a remaining alternative | Median | 95th percentile |
+| --- | ---: | ---: | ---: | ---: |
+| Triangle measurements | 2/6 | 0 | 3.28 ms | 4.69 ms |
+| Shared spoken diagram | 6/6 | 2 | 3.45 ms | 5.55 ms |
+
+One local Linux x86-64 run with Python 3.12.16 and Relate 1.6.0. Each source received one warm-up and 100 timed calls, each opening the committed baseline, reading the graph, evaluating receipts and computing the forecast. Browser rendering is outside the timed interval. Larger workbooks need separate measurements.
+
 ## How it uses Relate
 
 PlateProof uses **single-file mode** so an editor can hand another reviewer an inspectable snapshot with the actual relationships and review evidence. Python embeds Relate in process. A local web server is optional. Every audit opens the selected graph read-only and runs Cypher against it.

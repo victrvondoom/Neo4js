@@ -102,7 +102,54 @@ def impact(before_path, after_path):
             "changes": changes, "plan": after["plan"]}
 
 
-def audit(path, assume=()):
+def rehearse_change(source, assets, needs, states):
+    """Follow reverse provenance once and re-evaluate the currently reviewed bundles."""
+    if source not in assets:
+        raise ValueError("Unknown source asset")
+    downstream = {key: [] for key in assets}
+    for key, asset in assets.items():
+        for parent in asset["needs"]:
+            downstream[parent].append(key)
+    toward_source = {source: None}
+    queue = deque([source])
+    while queue:
+        parent = queue.popleft()
+        for child in sorted(downstream[parent]):
+            if child not in toward_source:
+                toward_source[child] = parent
+                queue.append(child)
+
+    paths = {}
+    for unit in sorted(states.keys() & toward_source.keys()):
+        path = [unit]
+        while path[-1] != source:
+            path.append(toward_source[path[-1]])
+        paths[unit] = path
+
+    pairs = []
+    for row in needs:
+        current = [option for option, missing in zip(row["options"], row["missing"]) if not missing]
+        lost = [option for option in current if any(unit in paths for unit in option)]
+        surviving = [option for option in current if all(unit not in paths for unit in option)]
+        if not current:
+            outcome = "already_blocked"
+        elif not surviving:
+            outcome = "newly_blocked"
+        elif lost:
+            outcome = "fallback_available"
+        else:
+            outcome = "unchanged"
+        pairs.append({"question": row["question"], "profile": row["profile"], "outcome": outcome,
+                      "lost": lost, "surviving": surviving})
+    return {"source": source, "paths": paths, "pairs": pairs,
+            "ready_after": sum(bool(row["surviving"]) for row in pairs),
+            "newly_blocked": sum(row["outcome"] == "newly_blocked" for row in pairs),
+            "fallback_available": sum(row["outcome"] == "fallback_available" for row in pairs)}
+
+
+def audit(path, assume=(), *, source=None, include_sources=False):
+    if source is not None and assume:
+        raise ValueError("Choose a source change or a review preview per request")
     title, assets, access, reviews = read(path)
     used = sorted({r["asset"] for r in access})
     states = {key: assess_asset(key, assets, reviews.get(key, [])) for key in used}
@@ -121,6 +168,11 @@ def audit(path, assume=()):
                            for option in item["options"]]
         item["state"] = "ready" if [] in item["missing"] else "blocked"
         needs.append(item)
-    return {"title": title, "needs": needs, "units": states, "assumed": sorted(assumed),
+    report = {"title": title, "needs": needs, "units": states, "assumed": sorted(assumed),
             "ready": sum(r["state"] == "ready" for r in needs), "total": len(needs),
             "plan": minimum_reviews(needs)}
+    if include_sources:
+        report["sources"] = {k: assets[k]["name"] for k in sorted(assets)}
+    if source is not None:
+        report["rehearsal"] = rehearse_change(source, assets, needs, states)
+    return report

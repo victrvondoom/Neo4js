@@ -75,6 +75,9 @@ def main(argv=None):
     i = subs.add_parser("impact", help="Compare readiness across two saved editions")
     i.add_argument("before", type=Path)
     i.add_argument("after", type=Path)
+    rehearsal = subs.add_parser("rehearse", help="Predict access after one asset changes")
+    rehearsal.add_argument("store", type=Path)
+    rehearsal.add_argument("source", help="Asset ID from the edition manifest")
     b = subs.add_parser("build", help="Import an edition and receipts into a new snapshot")
     b.add_argument("edition", type=Path)
     b.add_argument("--receipts", type=Path)
@@ -98,6 +101,8 @@ def main(argv=None):
             print(output_json(report) if args.json else render(report))
         elif args.command == "impact":
             print(output_json(impact(args.before, args.after)))
+        elif args.command == "rehearse":
+            print(output_json(audit(args.store, source=args.source)["rehearsal"]))
         elif args.command == "build":
             build(args.edition, args.receipts, args.out)
             print(args.out)

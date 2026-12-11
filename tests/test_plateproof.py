@@ -35,6 +35,47 @@ class Editions(unittest.TestCase):
         edit(data)
         doc.write_text(json.dumps(data))
 
+    def test_rehearsals_match_independently_rebuilt_editions(self):
+        # Exercise every asset, profile, alternative and edition through real Relate files.
+        original = self.edition / "assets/measurements.csv"
+        for snapshot in ("revised", "baseline"):
+            if snapshot == "baseline":
+                shutil.copyfile(ROOT / "examples/history/measurements.csv", original)
+            saved = ROOT / "data" / (snapshot + ".rl")
+            before = saved.read_bytes()
+            _, assets = load_edition(self.edition)
+            for source, asset in assets.items():
+                with self.subTest(snapshot=snapshot, source=source):
+                    forecast = audit(saved, source=source)["rehearsal"]
+                    path = self.edition / asset["file"]
+                    content = path.read_bytes()
+                    try:
+                        path.write_bytes(content + b"\n")
+                        actual = self.generate()
+                    finally:
+                        path.write_bytes(content)
+                    expected = {(n["question"], n["profile"]):
+                                [o for o, missing in zip(n["options"], n["missing"]) if not missing]
+                                for n in actual["needs"]}
+                    self.assertEqual({(n["question"], n["profile"]): n["surviving"]
+                                      for n in forecast["pairs"]}, expected)
+                    self.assertEqual(forecast["ready_after"], actual["ready"])
+            self.assertEqual(before, saved.read_bytes())
+
+    def test_rehearsal_distinguishes_fallback_from_access_loss(self):
+        saved = ROOT / "data/baseline.rl"
+        spoken = audit(saved, source="spoken")["rehearsal"]
+        self.assertEqual((spoken["ready_after"], spoken["fallback_available"]), (6, 2))
+        source = audit(saved, source="measurements")["rehearsal"]
+        self.assertEqual((source["ready_after"], source["newly_blocked"]), (2, 4))
+        self.assertEqual(source["paths"]["plate"], ["plate", "diagram", "measurements"])
+        revised = audit(ROOT / "data/revised.rl", source="measurements")["rehearsal"]
+        self.assertEqual(sum(p["outcome"] == "already_blocked" for p in revised["pairs"]), 4)
+        with self.assertRaisesRegex(ValueError, "Unknown source"):
+            audit(saved, source="absent")
+        with self.assertRaisesRegex(ValueError, "one|per request"):
+            audit(saved, ["spoken"], source="measurements")
+
     def test_reproduce_and_reopen(self):
         reproduce(self.base)
         baseline = audit(self.base / "baseline.rl")
