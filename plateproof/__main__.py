@@ -11,7 +11,7 @@ from pathlib import Path
 
 import relate
 
-from .audit import audit
+from .audit import audit, impact
 from .model import load_edition, make_receipt
 from .store import build
 
@@ -72,6 +72,9 @@ def main(argv=None):
     a.add_argument("store", type=Path, nargs="?", default=DEFAULT)
     a.add_argument("--json", action="store_true")
     a.add_argument("--assume", action="append", default=[], metavar="ASSET", help="Preview a hypothetical review")
+    i = subs.add_parser("impact", help="Compare readiness across two saved editions")
+    i.add_argument("before", type=Path)
+    i.add_argument("after", type=Path)
     b = subs.add_parser("build", help="Import an edition and receipts into a new snapshot")
     b.add_argument("edition", type=Path)
     b.add_argument("--receipts", type=Path)
@@ -93,6 +96,8 @@ def main(argv=None):
         if args.command == "audit":
             report = audit(args.store, args.assume)
             print(output_json(report) if args.json else render(report))
+        elif args.command == "impact":
+            print(output_json(impact(args.before, args.after)))
         elif args.command == "build":
             build(args.edition, args.receipts, args.out)
             print(args.out)

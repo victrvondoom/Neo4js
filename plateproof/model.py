@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import re
+import stat
 from datetime import datetime
 from pathlib import Path
 
@@ -109,9 +110,11 @@ def load_edition(directory):
         if key in assets:
             raise ValueError(f"Duplicate asset {key}")
         rel = nonempty(row["file"], "file")
-        path = (root / rel).resolve()
-        if Path(rel).is_absolute() or not path.is_relative_to(root):
+        path = root / rel
+        if Path(rel).is_absolute() or ".." in Path(rel).parts or not path.resolve().is_relative_to(root):
             raise ValueError(f"File outside edition: {rel}")
+        if not stat.S_ISREG(path.stat().st_mode):
+            raise ValueError(f"Expected a regular file: {rel}")
         facts = {}
         if row.get("observe"):
             content = path.read_bytes()
@@ -163,6 +166,8 @@ def read_receipts(directory, assets):
         raise ValueError(f"Missing receipt directory {folder}")
     rows = []
     for path in sorted(folder.glob("*.json")):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Unsafe receipt path {path.name}")
         row = json.loads(path.read_text(encoding="utf-8"))
         asset = identifier(row["asset"])
         if row["schema"] != 1 or row["fingerprint"] != fingerprint(asset, row["closure"]):

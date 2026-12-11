@@ -1,0 +1,26 @@
+{
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "baseline_store_bytes": 49152,
+  "revised_store_bytes": 49152,
+  "operations": {
+    "audit": {
+      "iterations": 100,
+      "median_ms": 3.019,
+      "p95_ms": 3.573,
+      "max_ms": 5.546
+    },
+    "preview_two_reviews": {
+      "iterations": 100,
+      "median_ms": 3.018,
+      "p95_ms": 3.588,
+      "max_ms": 5.209
+    },
+    "compare_editions": {
+      "iterations": 100,
+      "median_ms": 5.906,
+      "p95_ms": 6.496,
+      "max_ms": 10.686
+    }
+  }
+}

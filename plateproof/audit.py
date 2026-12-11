@@ -68,6 +68,26 @@ def minimum_reviews(needs, limit=16):
     raise ValueError("No review plan for the declared access options")
 
 
+def impact(before_path, after_path):
+    """Show exactly which learner access routes changed across saved editions."""
+    before = audit(before_path)
+    after = audit(after_path)
+    old = {(item["question"], item["profile"]): item for item in before["needs"]}
+    new = {(item["question"], item["profile"]): item for item in after["needs"]}
+    changes = []
+    for question, profile in sorted(old.keys() | new.keys()):
+        previous = old.get((question, profile))
+        current = new.get((question, profile))
+        if previous and current and previous["state"] == current["state"]:
+            continue
+        changes.append({"question": question, "profile": profile,
+                        "before": previous["state"] if previous else "absent",
+                        "after": current["state"] if current else "absent"})
+    return {"before": {"ready": before["ready"], "total": before["total"]},
+            "after": {"ready": after["ready"], "total": after["total"]},
+            "changes": changes, "plan": after["plan"]}
+
+
 def audit(path, assume=()):
     title, assets, access, reviews = read(path)
     used = sorted({r["asset"] for r in access})

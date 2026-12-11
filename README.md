@@ -71,6 +71,12 @@ python tests/compare_baselines.py
 
 These are measured fixture outcomes. Signed-off routes depend on the publisher declaring dependencies and acceptable alternatives accurately. A person still checks the adapted content, tactile layout and physical output. A current receipt describes the recorded review of those exact inputs. There has been no publisher pilot or validation by blind readers. The planner minimizes the number of distinct review units on a fixed edition. Changed source files can invalidate additional receipts when the graph is rebuilt.
 
+## Edition impact and measured latency
+
+Run `python -m plateproof impact data/baseline.rl data/revised.rl` to see each question and access profile that changed state between saved graphs. The output also includes the current minimum review plan. The local review desk remains bound to loopback and now checks the Host header, limits request length, disables browser framing, and sets a restrictive content policy. Import rejects nonregular assets and symlinked receipt files. These checks reduce accidental exposure and input abuse. They do not establish immunity to an attacker who controls the host, receipt directory, or Relate binary.
+
+Run `python tests/benchmark.py` to reproduce median, 95th percentile, and maximum latency over 100 sequential operations. The benchmark opens the committed graph each time and includes query, evaluation and planning time. Results depend on machine load and Relate version. [Benchmark measurements](docs/benchmark.json) record the environment and exact results from one run.
+
 ## Project details
 
 Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/). The [submission text](docs/submission.md) lists the tools used and the scope of the demonstration. The project code and original educational fixtures use the [MIT license](LICENSE).
