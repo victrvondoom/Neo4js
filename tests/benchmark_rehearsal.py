@@ -21,16 +21,17 @@ def main():
         parser.error("--runs must be positive")
     store = ROOT / "data/baseline.rl"
     print(f"{platform.system()} {platform.machine()}, Python {platform.python_version()}, Relate {version('relate-db')}")
-    for source in ("measurements", "spoken"):
-        audit(store, source=source)
+    for source, second in (("measurements", None), ("spoken", None), ("spoken", "area-note")):
+        audit(store, source=source, second=second)
         samples = []
         for _ in range(args.runs):
             started = perf_counter_ns()
-            rehearsal = audit(store, source=source)["rehearsal"]
+            rehearsal = audit(store, source=source, second=second)["rehearsal"]
             samples.append((perf_counter_ns() - started) / 1_000_000)
         samples.sort()
         p95 = samples[ceil(.95 * len(samples)) - 1]
-        print(f"{source}: {len(samples)} runs, median {statistics.median(samples):.2f} ms, "
+        label = " + ".join(key for key in (source, second) if key)
+        print(f"{label}: {len(samples)} runs, median {statistics.median(samples):.2f} ms, "
               f"p95 {p95:.2f} ms, {rehearsal['ready_after']} pairs stay ready")
 
 

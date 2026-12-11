@@ -26,7 +26,7 @@ details{background:#fffcf5;border:1px solid var(--line);margin:8px 0;padding:9px
 :focus-visible{outline:3px solid #316cba;outline-offset:3px}fieldset{margin:12px 0;border:1px solid var(--line);padding:12px 16px}
 label{display:inline-block;padding:5px 11px 5px 0}input{width:18px;height:18px;vertical-align:middle}.sub{color:#43574e}.notice{margin-top:12px;color:var(--rust);font-weight:650}
 .change{border-top:3px solid var(--green);background:#fffef8;padding:0 clamp(12px,3vw,28px) 20px;margin:28px 0}
-.change h2{padding-top:16px;margin-top:0}.change form{margin:12px 0 18px}.change label{font-weight:650}
+.change h2{padding-top:16px;margin-top:0}.change form{margin:12px 0 18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.change label{font-weight:650}
 select{max-width:100%;padding:7px;border:1px solid #8f9e8d;border-radius:4px;font:inherit;color:var(--ink);background:white}
 .change-table{margin:16px 0;overflow-x:auto}.change caption{font-weight:650;padding:5px 0}.change details{background:var(--paper)}
 @media(max-width:760px){.layout{display:block}.metric{padding:10px 8px}.metric b{font-size:29px}td,th{padding:8px 4px;font-size:14px}.metrics{margin-top:15px}.plan{margin-top:16px}}
@@ -37,16 +37,23 @@ def change_panel(report, edition):
     def label(key):
         return escape(report["sources"][key])
     simulation = report.get("rehearsal", {})
-    options = []
-    for key in sorted(report["sources"], key=lambda k: report["sources"][k].casefold()):
-        selected = " selected" if key == simulation.get("source") else ""
-        options.append(f'<option value="{escape(key, quote=True)}"{selected}>{label(key)}</option>')
+    def asset_options(selected):
+        values = []
+        for key in sorted(report["sources"], key=lambda k: report["sources"][k].casefold()):
+            state = " selected" if key == selected else ""
+            values.append(f'<option value="{escape(key, quote=True)}"{state}>{label(key)}</option>')
+        return "".join(values)
+    sources = simulation.get("sources", [])
+    second = sources[1] if len(sources) == 2 else None
     panel = (f'<section class="change" id="source-change" aria-labelledby="change-heading">'
              '<h2 id="change-heading">Rehearse a source change</h2>'
-             '<p>See which learners would lose their last reviewed option if one file changed.</p>'
+             '<p>Check whether editing one or two files in the same revision would remove a learner’s last reviewed option.</p>'
              f'<form method="get" action="/#source-change"><input type="hidden" name="edition" value="{edition}">'
              '<label for="source">Workbook asset</label><select id="source" name="source">'
-             + "".join(options) + '</select> <button>Check access after edit</button></form>')
+             + asset_options(simulation.get("source")) + '</select> '
+             '<label for="second">Second asset (optional)</label><select id="second" name="second">'
+             '<option value="">None</option>' + asset_options(second) + '</select> '
+             '<button>Check access after edit</button></form>')
     if not simulation:
         return panel + '</section>'
     outcomes = {"newly_blocked": "Would lose access", "fallback_available": "Alternative still ready",
@@ -56,22 +63,36 @@ def change_panel(report, edition):
         return " or ".join(" + ".join(label(k) for k in option) for option in options)
     for row in simulation["pairs"]:
         status = outcomes[row["outcome"]]
+        if row["combined_only"]:
+            status += " only when edited together"
         css = "ready" if row["surviving"] else "blocked"
         lost = bundles(row["lost"]) or "None"
         surviving = bundles(row["surviving"]) or "None"
         rows.append(f'<tr><th scope="row">{escape(row["question"])} · {escape(row["profile"])}</th>'
                     f'<td class="{css}">{status}</td><td>{lost}</td><td>{surviving}</td></tr>')
-    paths = [f'<li>{" → ".join(label(k) for k in path)}</li>' for path in simulation["paths"].values()]
+    paths = [f'<li>{" → ".join(label(k) for k in path)}</li>' for paths in simulation["paths_by_source"].values()
+             for path in paths.values()]
     proof = ('<details><summary>Trace dependent review units</summary><ul>' + ''.join(paths)
              + '</ul></details>') if paths else '<p>No review unit depends on this asset.</p>'
-    return (panel + f'<h3>After editing {label(simulation["source"])}</h3>'
+    plan = simulation["plan_after"]
+    if not plan["exact"]:
+        recovery = f'Exact planning exceeds the {plan["limit"]}-unit limit.'
+    elif plan["size"]:
+        noun = "artifact" if plan["size"] == 1 else "artifacts"
+        choices = ", ".join(label(k) for k in plan["choices"][0])
+        recovery = f'Correct and re-review {plan["size"]} {noun} to restore full coverage. One minimum plan uses {choices}.'
+        if plan["count"] > 1:
+            recovery += f' There are {plan["count"]} equally small plans.'
+    else:
+        recovery = 'Every pair would still have a reviewed option.'
+    return (panel + f'<h3>After editing {" and ".join(label(k) for k in sources)}</h3>'
             f'<p><strong>{simulation["ready_after"]} of {report["total"]}</strong> pairs would stay ready. '
             f'{simulation["newly_blocked"]} would lose access. '
             f'{simulation["fallback_available"]} would rely on a remaining alternative.</p>'
             '<div class="change-table"><table><caption>Predicted access by question and profile</caption>'
             '<thead><tr><th scope="col">Question and profile</th><th scope="col">After edit</th>'
             '<th scope="col">Lost options</th><th scope="col">Still reviewed</th></tr></thead>'
-            f'<tbody>{"".join(rows)}</tbody></table></div>{proof}'
+            f'<tbody>{"".join(rows)}</tbody></table></div><h3>Review work after these edits</h3><p>{recovery}</p>{proof}'
             f'<a href="/?edition={edition}#source-change">Clear source change</a></section>')
 
 
@@ -166,17 +187,18 @@ class Handler(BaseHTTPRequestHandler):
             if edition not in ("revised", "baseline") or (edition == "baseline" and not self.baseline):
                 raise ValueError("Unknown edition")
             source = params.get("source", [None])
-            if len(source) != 1:
-                raise ValueError("Choose one source asset")
+            second = params.get("second", [None])
+            if len(source) != 1 or len(second) != 1:
+                raise ValueError("Choose one asset per selection")
             store = self.baseline if edition == "baseline" else self.store
             is_json = url.path == "/audit.json"
             download = url.path == "/handoff.html"
             if download:
-                if "assume" in params or "source" in params:
+                if {"assume", "source", "second"}.intersection(params):
                     raise ValueError("Export the saved edition without preview parameters")
                 document = handoff(store, self.baseline if edition == "revised" else None)
             else:
-                report = audit(store, params.get("assume", []), source=source[0], include_sources=not is_json)
+                report = audit(store, params.get("assume", []), source=source[0], second=second[0], include_sources=not is_json)
                 document = json.dumps(report, ensure_ascii=False) if is_json else page(report, edition, self.baseline)
             body = document.encode("utf-8")
         except ValueError as exc:

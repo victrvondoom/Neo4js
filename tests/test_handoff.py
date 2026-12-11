@@ -139,7 +139,7 @@ class Handoff(unittest.TestCase):
                             self.assertEqual(response.headers.get_content_disposition(), "attachment")
                             self.assertEqual(response.read(), self.cli(*cli_args))
 
-                for preview in ("assume=plate", "source=spoken", "assume=", "source="):
+                for preview in ("assume=plate", "source=spoken", "assume=", "source=", "second=area-note", "second="):
                     with self.subTest(preview=preview):
                         with self.assertRaises(HTTPError) as refusal:
                             opener.open(f"{base}/handoff.html?edition=revised&{preview}", timeout=5)

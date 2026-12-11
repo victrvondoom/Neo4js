@@ -123,14 +123,7 @@ def compare_reports(before, after):
             "changes": changes, "route_changes": route_changes, "plan": after["plan"]}
 
 
-def rehearse_change(source, assets, needs, states):
-    """Follow reverse provenance once and re-evaluate the currently reviewed bundles."""
-    if source not in assets:
-        raise ValueError("Unknown source asset")
-    downstream = {key: [] for key in assets}
-    for key, asset in assets.items():
-        for parent in asset["needs"]:
-            downstream[parent].append(key)
+def dependent_paths(source, downstream, states):
     toward_source = {source: None}
     queue = deque([source])
     while queue:
@@ -147,11 +140,27 @@ def rehearse_change(source, assets, needs, states):
             path.append(toward_source[path[-1]])
         paths[unit] = path
 
-    pairs = []
+    return paths
+
+
+def rehearse_change(source, second, assets, needs, states):
+    """Compare reviewed routes before and after one edit or a pair of edits."""
+    sources = [source] if second is None else [source, second]
+    if any(key not in assets for key in sources):
+        raise ValueError("Unknown source asset")
+    if source == second:
+        raise ValueError("Choose two different source assets")
+    downstream = {key: [] for key in assets}
+    for key, asset in assets.items():
+        for parent in asset["needs"]:
+            downstream[parent].append(key)
+    paths_by_source = {key: dependent_paths(key, downstream, states) for key in sources}
+    affected = set().union(*paths_by_source.values())
+    pairs, predicted = [], []
     for row in needs:
         current = [option for option, missing in zip(row["options"], row["missing"]) if not missing]
-        lost = [option for option in current if any(unit in paths for unit in option)]
-        surviving = [option for option in current if all(unit not in paths for unit in option)]
+        lost = [option for option in current if any(unit in affected for unit in option)]
+        surviving = [option for option in current if all(unit not in affected for unit in option)]
         if not current:
             outcome = "already_blocked"
         elif not surviving:
@@ -160,15 +169,23 @@ def rehearse_change(source, assets, needs, states):
             outcome = "fallback_available"
         else:
             outcome = "unchanged"
-        pairs.append({"question": row["question"], "profile": row["profile"], "outcome": outcome,
+        combined_only = (outcome == "newly_blocked" and len(sources) == 2
+                         and all(any(all(unit not in paths for unit in option) for option in current)
+                                 for paths in paths_by_source.values()))
+        missing = [[k for k in opt if states[k]["state"] != "current" or k in affected] for opt in row["options"]]
+        predicted.append({"missing": missing, "state": "ready" if surviving else "blocked"})
+        pairs.append({"combined_only": combined_only, "question": row["question"], "profile": row["profile"], "outcome": outcome,
                       "lost": lost, "surviving": surviving})
-    return {"source": source, "paths": paths, "pairs": pairs,
+    return {"source": source, "sources": sources, "paths": paths_by_source[source],
+            "paths_by_source": paths_by_source, "pairs": pairs, "plan_after": minimum_reviews(predicted),
             "ready_after": sum(bool(row["surviving"]) for row in pairs),
             "newly_blocked": sum(row["outcome"] == "newly_blocked" for row in pairs),
             "fallback_available": sum(row["outcome"] == "fallback_available" for row in pairs)}
 
 
-def audit(path, assume=(), *, source=None, include_sources=False):
+def audit(path, assume=(), *, source=None, second=None, include_sources=False):
+    if second is not None and source is None:
+        raise ValueError("Choose a first source asset")
     if source is not None and assume:
         raise ValueError("Choose a source change or a review preview per request")
     title, assets, access, reviews = read(path)
@@ -195,5 +212,5 @@ def audit(path, assume=(), *, source=None, include_sources=False):
     if include_sources:
         report["sources"] = {k: assets[k]["name"] for k in sorted(assets)}
     if source is not None:
-        report["rehearsal"] = rehearse_change(source, assets, needs, states)
+        report["rehearsal"] = rehearse_change(source, second, assets, needs, states)
     return report

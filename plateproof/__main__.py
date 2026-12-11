@@ -85,6 +85,7 @@ def main(argv=None):
     rehearsal = subs.add_parser("rehearse", help="Predict access after one asset changes")
     rehearsal.add_argument("store", type=Path)
     rehearsal.add_argument("source", help="Asset ID from the edition manifest")
+    rehearsal.add_argument("second", nargs="?", help="Optional second asset edited in the same revision")
     b = subs.add_parser("build", help="Import an edition and receipts into a new snapshot")
     b.add_argument("edition", type=Path)
     b.add_argument("--receipts", type=Path)
@@ -123,7 +124,7 @@ def main(argv=None):
             else:
                 sys.stdout.buffer.write(document)
         elif args.command == "rehearse":
-            print(output_json(audit(args.store, source=args.source)["rehearsal"]))
+            print(output_json(audit(args.store, source=args.source, second=args.second)["rehearsal"]))
         elif args.command == "build":
             build(args.edition, args.receipts, args.out)
             print(args.out)

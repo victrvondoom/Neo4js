@@ -3,7 +3,7 @@ import random
 import shutil
 import tempfile
 import unittest
-from itertools import product
+from itertools import combinations, product
 from pathlib import Path
 
 from plateproof.__main__ import reproduce
@@ -44,22 +44,27 @@ class Editions(unittest.TestCase):
             saved = ROOT / "data" / (snapshot + ".rl")
             before = saved.read_bytes()
             _, assets = load_edition(self.edition)
-            for source, asset in assets.items():
-                with self.subTest(snapshot=snapshot, source=source):
-                    forecast = audit(saved, source=source)["rehearsal"]
-                    path = self.edition / asset["file"]
-                    content = path.read_bytes()
+            edits = [(key,) for key in assets] + list(combinations(assets, 2))
+            for selection in edits:
+                with self.subTest(snapshot=snapshot, selection=selection):
+                    second = selection[1] if len(selection) == 2 else None
+                    forecast = audit(saved, source=selection[0], second=second)["rehearsal"]
+                    files = [self.edition / assets[key]["file"] for key in selection]
+                    originals = {path: path.read_bytes() for path in files}
                     try:
-                        path.write_bytes(content + b"\n")
+                        for path, content in originals.items():
+                            path.write_bytes(content + b"\n")
                         actual = self.generate()
                     finally:
-                        path.write_bytes(content)
+                        for path, content in originals.items():
+                            path.write_bytes(content)
                     expected = {(n["question"], n["profile"]):
                                 [o for o, missing in zip(n["options"], n["missing"]) if not missing]
                                 for n in actual["needs"]}
                     self.assertEqual({(n["question"], n["profile"]): n["surviving"]
                                       for n in forecast["pairs"]}, expected)
                     self.assertEqual(forecast["ready_after"], actual["ready"])
+                    self.assertEqual(forecast["plan_after"], actual["plan"])
             self.assertEqual(before, saved.read_bytes())
 
     def test_rehearsal_distinguishes_fallback_from_access_loss(self):
@@ -75,6 +80,20 @@ class Editions(unittest.TestCase):
             audit(saved, source="absent")
         with self.assertRaisesRegex(ValueError, "one|per request"):
             audit(saved, ["spoken"], source="measurements")
+
+    def test_two_individually_safe_edits_remove_last_option_together(self):
+        store = ROOT / "data/baseline.rl"
+        together = audit(store, source="spoken", second="area-note")["rehearsal"]
+        for key in together["sources"]:
+            self.assertEqual(audit(store, source=key)["rehearsal"]["newly_blocked"], 0)
+        self.assertEqual(together["ready_after"], 5)
+        self.assertEqual([(p["question"], p["profile"]) for p in together["pairs"] if p["combined_only"]],
+                         [("Q1", "Screen reader")])
+        self.assertEqual(together["plan_after"]["choices"], [["area-note"], ["spoken"]])
+        with self.assertRaisesRegex(ValueError, "different"):
+            audit(store, source="spoken", second="spoken")
+        with self.assertRaisesRegex(ValueError, "first source"):
+            audit(store, second="spoken")
 
     def test_reproduce_and_reopen(self):
         reproduce(self.base)
