@@ -4,6 +4,8 @@ An offline review desk for accessible workbooks. When a diagram changes, PlatePr
 
 [Watch the narrated 82-second demonstration](https://raw.githubusercontent.com/victrvondoom/Neo4js/main/demo/walkthrough.mp4) · [Read the transcript](demo/transcript.md) · [Open the captions](demo/walkthrough.vtt)
 
+**Read a sample editorial handoff offline.** Download [review-handoff.html](demo/review-handoff.html) using GitHub’s **Download raw file** button and open it in a browser. It shows which four question/profile pairs lost their reviewed options, the two artifacts to correct, and the measurement behind the decision. The report opens without Python or a server.
+
 ## Try it in two commands
 
 From the repository root, use Python 3.11 or newer with a supported Relate wheel. Python 3.12 on Linux was tested. The install needs internet access once. Both the CLI and review desk then run offline.
@@ -20,6 +22,19 @@ python -m plateproof serve
 ```
 
 Open [the local review desk](http://127.0.0.1:8765/). Choose **Before revision** and **After revision**. Expand **Tactile diagram master** under **Review evidence** to see the cell change, dependency path and fingerprints. In **Preview a review**, select the tactile master and then the spoken diagram. The ready count goes from 2 to 4 to 6. Clearing the preview restores the saved result. The page supports keyboard navigation, native form controls and text labels. The CLI and JSON expose the same decisions.
+
+## Send a saved edition to another reviewer
+
+Choose **Download saved edition handoff** in the local review desk. The single HTML file includes the review plan, the questions each task helps restore, the alternatives that still work, and evidence from the recorded reviews. Downloading from a preview always exports the saved decisions.
+
+To generate the same report from the two committed snapshots, then verify the received copy, run:
+
+```sh
+python -m plateproof handoff data/revised.rl --baseline data/baseline.rl --out review-handoff.html
+python -m plateproof handoff data/revised.rl --baseline data/baseline.rl --check review-handoff.html
+```
+
+Comparing two saved editions now shows lost, gained and retained reviewed options even if overall readiness holds steady. For example, if only the shared spoken diagram changes in the original workbook, **6 of 6 pairs still qualify**, but Q1 and Q2 each lose a reviewed option. Their individual descriptions keep the screen-reader routes open.
 
 ## Before changing a source file
 

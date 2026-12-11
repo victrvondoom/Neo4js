@@ -83,23 +83,44 @@ def minimum_reviews(needs, limit=16):
 
 
 def impact(before_path, after_path):
-    """Show exactly which learner access routes changed across saved editions."""
-    before = audit(before_path)
-    after = audit(after_path)
+    """Compare two saved editions using the same evidence as the review desk."""
+    return compare_reports(audit(before_path), audit(after_path))
+
+
+def compare_reports(before, after):
+    """Compare observed readiness and reviewed bundles, keyed by stable asset IDs."""
+    if before.get("assumed") or after.get("assumed"):
+        raise ValueError("Edition comparison requires saved reviews without preview assumptions")
+
+    def reviewed_options(need):
+        if need is None:
+            return set()
+        # Option node IDs encode manifest position. Reordering equivalent options
+        # or their members must not create a loss and gain in a handoff.
+        return {tuple(sorted(option)) for option, missing in zip(need["options"], need["missing"])
+                if not missing}
+
     old = {(item["question"], item["profile"]): item for item in before["needs"]}
     new = {(item["question"], item["profile"]): item for item in after["needs"]}
-    changes = []
-    for question, profile in sorted(old.keys() | new.keys()):
-        previous = old.get((question, profile))
-        current = new.get((question, profile))
-        if previous and current and previous["state"] == current["state"]:
-            continue
-        changes.append({"question": question, "profile": profile,
-                        "before": previous["state"] if previous else "absent",
-                        "after": current["state"] if current else "absent"})
+    changes, route_changes = [], []
+    for key in sorted(old.keys() | new.keys()):
+        previous, current = old.get(key), new.get(key)
+        pair = {"question": key[0], "profile": key[1],
+                "before": previous["state"] if previous else "absent",
+                "after": current["state"] if current else "absent"}
+        changed_state = pair["before"] != pair["after"]
+        if changed_state:
+            changes.append(pair)
+        old_routes = reviewed_options(previous)
+        new_routes = reviewed_options(current)
+        if changed_state or old_routes != new_routes:
+            route_changes.append({**pair,
+                                  "lost": [list(opt) for opt in sorted(old_routes - new_routes)],
+                                  "gained": [list(opt) for opt in sorted(new_routes - old_routes)],
+                                  "retained": [list(opt) for opt in sorted(old_routes & new_routes)]})
     return {"before": {"ready": before["ready"], "total": before["total"]},
             "after": {"ready": after["ready"], "total": after["total"]},
-            "changes": changes, "plan": after["plan"]}
+            "changes": changes, "route_changes": route_changes, "plan": after["plan"]}
 
 
 def rehearse_change(source, assets, needs, states):
